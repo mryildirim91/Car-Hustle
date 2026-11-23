@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: a22a9940ecda2cb4a960f43c97534b33
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: 0
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 200530
+  packageName: Init(args) - A next-gen DI framework
+  packageVersion: 1.5.9
+  assetPath: Packages/com.sisus.init-args/Samples~/4. Demo Game/Scripts/EventListeners/OnEventT1.cs
+  uploadId: 1031732

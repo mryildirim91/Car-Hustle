@@ -1,0 +1,9 @@
+fileFormatVersion: 2
+guid: b1ae8a21d2aefe4cb5a4b31ba551a159
+AssetOrigin:
+  serializedVersion: 1
+  productId: 200530
+  packageName: Init(args) - A next-gen DI framework
+  packageVersion: 1.5.9
+  assetPath: Packages/com.sisus.init-args/Scripts/ServiceDebugger/ServiceDebuggerSnapshotBuilder.cs
+  uploadId: 1031732

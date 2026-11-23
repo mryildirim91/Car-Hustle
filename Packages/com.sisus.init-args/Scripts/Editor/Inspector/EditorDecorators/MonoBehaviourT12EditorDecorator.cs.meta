@@ -1,0 +1,9 @@
+fileFormatVersion: 2
+guid: f621d213594cd584ca51d3ccbdc26b69
+AssetOrigin:
+  serializedVersion: 1
+  productId: 200530
+  packageName: Init(args) - A next-gen DI framework
+  packageVersion: 1.5.9
+  assetPath: Packages/com.sisus.init-args/Scripts/Editor/Inspector/EditorDecorators/MonoBehaviourT12EditorDecorator.cs
+  uploadId: 1031732

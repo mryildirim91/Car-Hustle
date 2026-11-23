@@ -1,0 +1,9 @@
+fileFormatVersion: 2
+guid: f72f0f069bc42ebd8da80913ca9223e2
+AssetOrigin:
+  serializedVersion: 1
+  productId: 200530
+  packageName: Init(args) - A next-gen DI framework
+  packageVersion: 1.5.9
+  assetPath: Packages/com.sisus.init-args/Scripts/ServiceDebugger/ServiceDebuggerExceptionRecorder.cs
+  uploadId: 1031732

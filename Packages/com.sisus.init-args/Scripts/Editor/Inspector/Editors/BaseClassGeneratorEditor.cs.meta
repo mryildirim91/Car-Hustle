@@ -1,0 +1,9 @@
+fileFormatVersion: 2
+guid: 1f4c735db2934a14099c4ee614a15a0d
+AssetOrigin:
+  serializedVersion: 1
+  productId: 200530
+  packageName: Init(args) - A next-gen DI framework
+  packageVersion: 1.5.9
+  assetPath: Packages/com.sisus.init-args/Scripts/Editor/Inspector/Editors/BaseClassGeneratorEditor.cs
+  uploadId: 1031732

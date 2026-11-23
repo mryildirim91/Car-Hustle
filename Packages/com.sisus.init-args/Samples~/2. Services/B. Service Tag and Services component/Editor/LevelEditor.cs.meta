@@ -1,0 +1,10 @@
+fileFormatVersion: 2
+guid: f013a1c203312cc4a907c0322d10d522
+AssetOrigin:
+  serializedVersion: 1
+  productId: 200530
+  packageName: Init(args) - A next-gen DI framework
+  packageVersion: 1.5.9
+  assetPath: Packages/com.sisus.init-args/Samples~/2. Services/B. Service Tag and
+    Services component/Editor/LevelEditor.cs
+  uploadId: 1031732

@@ -1,0 +1,18 @@
+fileFormatVersion: 2
+guid: 988ff2b8de2332d4f8b5bfe855c79740
+MonoImporter:
+  externalObjects: {}
+  serializedVersion: 2
+  defaultReferences: []
+  executionOrder: -29060
+  icon: {instanceID: 0}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 200530
+  packageName: Init(args) - A next-gen DI framework
+  packageVersion: 1.5.9
+  assetPath: Packages/com.sisus.init-args/Scripts/Initializer/InactiveInitializer.cs
+  uploadId: 1031732

@@ -1,0 +1,10 @@
+﻿fileFormatVersion: 2
+guid: e17827f2e4b641048f196f767dcb8f40
+timeCreated: 1779727064
+AssetOrigin:
+  serializedVersion: 1
+  productId: 200530
+  packageName: Init(args) - A next-gen DI framework
+  packageVersion: 1.5.9
+  assetPath: Packages/com.sisus.init-args/Scripts/Clients/ClientInitFailedException.cs
+  uploadId: 1031732

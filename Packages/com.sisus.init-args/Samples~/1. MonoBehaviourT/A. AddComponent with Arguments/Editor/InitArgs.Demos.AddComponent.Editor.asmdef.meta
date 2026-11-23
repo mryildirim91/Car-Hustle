@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: b2193f5bca4252e4996298698eca664d
+AssemblyDefinitionImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 200530
+  packageName: Init(args) - A next-gen DI framework
+  packageVersion: 1.5.9
+  assetPath: Packages/com.sisus.init-args/Samples~/1. MonoBehaviourT/A. AddComponent
+    with Arguments/Editor/InitArgs.Demos.AddComponent.Editor.asmdef
+  uploadId: 1031732

@@ -1,0 +1,15 @@
+fileFormatVersion: 2
+guid: 72fd7b3ce3085054187ed9e02d24d42a
+NativeFormatImporter:
+  externalObjects: {}
+  mainObjectFileID: 2100000
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 200530
+  packageName: Init(args) - A next-gen DI framework
+  packageVersion: 1.5.9
+  assetPath: Packages/com.sisus.init-args/Samples~/2. Services/Wall.mat
+  uploadId: 1031732

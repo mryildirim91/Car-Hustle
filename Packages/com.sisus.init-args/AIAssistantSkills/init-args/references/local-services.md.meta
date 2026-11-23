@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 2938926b35ba4f845add7e0fd1e95200
+TextScriptImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 200530
+  packageName: Init(args) - A next-gen DI framework
+  packageVersion: 1.5.9
+  assetPath: Packages/com.sisus.init-args/AIAssistantSkills/init-args/references/local-services.md
+  uploadId: 1031732

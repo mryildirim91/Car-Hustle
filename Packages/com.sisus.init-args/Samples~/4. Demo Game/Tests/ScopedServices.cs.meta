@@ -1,0 +1,10 @@
+﻿fileFormatVersion: 2
+guid: 3b6ff9bbe1af4ac5b91a6ccb37a91d4b
+timeCreated: 1789900569
+AssetOrigin:
+  serializedVersion: 1
+  productId: 200530
+  packageName: Init(args) - A next-gen DI framework
+  packageVersion: 1.5.9
+  assetPath: Packages/com.sisus.init-args/Samples~/4. Demo Game/Tests/ScopedServices.cs
+  uploadId: 1031732

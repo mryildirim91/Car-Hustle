@@ -1,0 +1,9 @@
+fileFormatVersion: 2
+guid: 526f71cdf0ea05045ae93c467f69fdc3
+AssetOrigin:
+  serializedVersion: 1
+  productId: 200530
+  packageName: Init(args) - A next-gen DI framework
+  packageVersion: 1.5.9
+  assetPath: Packages/com.sisus.init-args/Scripts/Initializer/InitializerT9.cs
+  uploadId: 1031732

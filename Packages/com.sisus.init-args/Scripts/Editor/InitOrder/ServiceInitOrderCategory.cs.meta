@@ -1,0 +1,9 @@
+fileFormatVersion: 2
+guid: e0e1954868850dc4fa6df6463b784663
+AssetOrigin:
+  serializedVersion: 1
+  productId: 200530
+  packageName: Init(args) - A next-gen DI framework
+  packageVersion: 1.5.9
+  assetPath: Packages/com.sisus.init-args/Scripts/Editor/InitOrder/ServiceInitOrderCategory.cs
+  uploadId: 1031732

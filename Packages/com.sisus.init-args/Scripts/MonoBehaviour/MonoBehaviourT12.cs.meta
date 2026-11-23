@@ -1,0 +1,9 @@
+fileFormatVersion: 2
+guid: 21f2b29348ed05e41974a5f6d2abfaf3
+AssetOrigin:
+  serializedVersion: 1
+  productId: 200530
+  packageName: Init(args) - A next-gen DI framework
+  packageVersion: 1.5.9
+  assetPath: Packages/com.sisus.init-args/Scripts/MonoBehaviour/MonoBehaviourT12.cs
+  uploadId: 1031732

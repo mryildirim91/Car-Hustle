@@ -1,0 +1,10 @@
+﻿fileFormatVersion: 2
+guid: 26ffd71ee5b3449ea11ee53f025ff448
+timeCreated: 1746183574
+AssetOrigin:
+  serializedVersion: 1
+  productId: 200530
+  packageName: Init(args) - A next-gen DI framework
+  packageVersion: 1.5.9
+  assetPath: Packages/com.sisus.init-args/Scripts/InitAttribute/InitAttribute.cs
+  uploadId: 1031732

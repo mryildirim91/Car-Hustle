@@ -1,0 +1,14 @@
+fileFormatVersion: 2
+guid: 52a33e344dad4b87ba32738c45f31474
+TextScriptImporter:
+  externalObjects: {}
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
+AssetOrigin:
+  serializedVersion: 1
+  productId: 200530
+  packageName: Init(args) - A next-gen DI framework
+  packageVersion: 1.5.9
+  assetPath: Packages/com.sisus.init-args/AIAssistantSkills/init-args/references/conversion.md
+  uploadId: 1031732
