@@ -28,8 +28,10 @@ description: Workflow for writing or changing game C# in Zoo Escape — gameplay
    - Tweens: PrimeTween. Input: Input System. Hot paths: no allocations, cached components, ZLinq or plain loops.
    - Comments say *why*, not *what*. No XML doc comments, no tests unless asked.
 
-5. **Compile.** The Stop hook recompiles in the open Editor and blocks the turn on errors; to check earlier,
-   run `unity recompile --json --no-banner`. The PostToolUse lint hook flags banned APIs on every edit — fix, don't argue.
+5. **Compile and test.** The Stop hook recompiles in the open Editor, then runs every existing EditMode test,
+   and blocks the turn on compile errors or failing tests. A test that breaks after your change means your change
+   broke an existing rule: fix the code. Never weaken, skip or delete a test to get green; if the rule itself
+   changed, stop and ask the user. To check earlier, run `unity recompile --json --no-banner`. The PostToolUse lint hook flags banned APIs on every edit — fix, don't argue.
 
 6. **Review (larger changes).** If the change spans 2+ files or ~100+ lines, run the `convention-reviewer`
    agent on the diff and fix what it reports that you agree with.
