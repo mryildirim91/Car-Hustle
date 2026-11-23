@@ -278,3 +278,4 @@ specific recovery.
 - Assets/Scripts/Services/  — Init(args) services
 - Assets/Shaders/           — custom URP shaders
 - Assets/Prefabs/           — gameplay prefabs
+- Assets/Tests/Editor/      — EditMode tests (only when I ask; compiles into Assembly-CSharp-Editor, no asmdef needed)

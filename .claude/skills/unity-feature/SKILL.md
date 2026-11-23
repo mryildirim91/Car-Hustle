@@ -38,4 +38,8 @@ description: Workflow for writing or changing game C# in Zoo Escape — gameplay
    - **Editor steps for you** — numbered: GameObjects to create, components to add, inspector fields to wire,
      prefabs/scenes to save, Initializers to attach. Don't do these yourself (the guard hook asks before
      touching `.unity/.prefab/.asset/...`).
-   - **Suggestions (not done)** — anything worth improving you noticed outside the request.
+   - **Suggestions (not done)** — anything worth improving you noticed outside the request. If the change
+     contains real rules logic (escape conditions, scoring, timers, unlocks, economy, save/load), suggest
+     specific EditMode tests here by name and what they check — don't write them unless the user says so.
+     They'd live in `Assets/Tests/Editor/` (Assembly-CSharp-Editor already references NUnit, so no asmdef needed).
+     Never suggest tests for feel, visuals, tweens or inspector wiring.
