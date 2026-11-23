@@ -92,6 +92,13 @@ don't silently build the abstract version.
   If two readings exist, the simpler one is the default.
 - **Large changes (touching 4+ files or restructuring a system) require a
   short plan first.** State what will change and why before writing code.
+- **Unity Editor steps are mine by default — important rule.** When a task
+  needs work inside the Unity Editor (creating/editing scenes, prefabs,
+  GameObjects, components, inspector wiring, materials, project settings,
+  Addressables groups, etc.), write the code, then list the editor steps for
+  me to do. Do not perform them yourself (including through the Unity CLI /
+  plugin) unless I specifically ask you to. Read-only inspection to verify
+  APIs or project state (see "Unity API Verification") is fine.
 
 ---
 
@@ -131,8 +138,13 @@ don't silently build the abstract version.
 - Unity Input System (new) — not legacy Input class
 
 ## Asset Loading
-- Addressables for runtime asset loading — no Resources.Load
-- Release handles when done; UniTask for async Addressables operations
+- **Do not set up Addressables preemptively.** Early in a project there is no
+  need for runtime asset loading — use plain inspector references. I decide
+  when to introduce Addressables; do not scaffold groups, labels, or loading
+  code before I ask.
+- **Never use `Resources.Load`** — not now, not later.
+- Once Addressables is in use: it is the only way to load assets at runtime,
+  release handles when done, and use UniTask for async operations.
 
 ## Assembly Definitions
 - **Do not create asmdef files preemptively.** A single default assembly is
@@ -255,7 +267,7 @@ specific recovery.
 - No coroutines — UniTask
 - No DOTween — PrimeTween
 - No standard LINQ in hot paths — ZLinq
-- No `Resources.Load` — Addressables
+- No `Resources.Load` — ever (Addressables, once I introduce it)
 - No public fields — `[SerializeField] private`
 
 ## Project Structure
