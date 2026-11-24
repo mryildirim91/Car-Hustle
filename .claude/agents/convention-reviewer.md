@@ -27,7 +27,7 @@ singletons, public fields, non-underscore serialized fields. Don't repeat those;
    then disable), `async void`, UniTask calls without a lifetime cancellation token, events not unsubscribed.
 4. **Init(args) misuse.** `void Awake()`/`Reset()` inside `MonoBehaviour<T…>`, logic in `Init`, Init(args) used
    for scene-local wiring that should be an inspector reference.
-5. **Naming / style.** PascalCase members, `Async` suffix on UniTask methods, SCREAMING_SNAKE_CASE constants,
+5. **Naming / style.** Type outside a `<Root>.<Folder>` namespace (see Namespaces; root is in CLAUDE.md), PascalCase members, `Async` suffix on UniTask methods, SCREAMING_SNAKE_CASE constants,
    abbreviations, *what*-comments, XML doc comments.
 6. **Scope creep.** Changes unrelated to the stated task (drive-by refactors).
 7. **GDD consistency** (read the `GDD.md` sections the diff touches). Flag:

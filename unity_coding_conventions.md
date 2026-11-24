@@ -111,6 +111,17 @@ don't silently build the abstract version.
   Inspector references for scene-local wiring. No `FindObjectOfType`.
 - Comment *why*, not *what* — code should be self-explanatory
 
+## Namespaces
+- Every type (MonoBehaviour, ScriptableObject, service, test, editor tool) lives in a
+  namespace. No types in the global namespace.
+- Root namespace is the project's name (stated in the project's CLAUDE.md), then the
+  folder under `Assets/Scripts/`: `<Root>.Core`, `<Root>.Gameplay`, `<Root>.UI`,
+  `<Root>.Services`. Editor tests use `<Root>.Tests.Editor`. One level deep is enough;
+  do not mirror sub-folders into extra namespace segments.
+- Block-scoped (`namespace X { ... }`): Unity 6's C# 9 has no file-scoped namespaces.
+- Moving or renaming a namespace never breaks scene/prefab references (they are keyed by
+  script GUID), so renaming one later is cheap.
+
 ## Naming Conventions
 - Classes / methods / properties: PascalCase
 - Private/protected fields: _camelCase — always, including `[SerializeField] private`
@@ -263,6 +274,7 @@ specific recovery.
   UniTask, ZLinq) — rely on their own docs for those.
 
 ## Known Pitfalls
+- No types in the global namespace — `<Root>.<Folder>`
 - No `FindObjectOfType`, `SendMessage`, Unity singletons
 - No coroutines — UniTask
 - No DOTween — PrimeTween

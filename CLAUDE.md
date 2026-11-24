@@ -8,7 +8,7 @@ The game design document is @GDD.md. Read it before designing or implementing an
 
 ## Coding Conventions
 
-Follow the conventions in @unity_coding_conventions.md for all C# code written or modified in this project.
+Follow the conventions in @unity_coding_conventions.md for all C# code written or modified in this project. The root namespace is `ZooEscape` (e.g. `ZooEscape.Gameplay`).
 
 ## Claude tooling (`.claude/`)
 

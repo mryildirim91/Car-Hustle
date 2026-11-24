@@ -24,6 +24,8 @@ description: Workflow for writing or changing game C# in Zoo Escape — gameplay
 
 4. **Write it.**
    - One class unless readability demands more. No interfaces/base classes/patterns without a concrete reason.
+   - Wrap every type in a block-scoped `namespace <Root>.<Folder>` (Gameplay, UI, Services, Core; tests:
+     `<Root>.Tests.Editor`), with `<Root>` as stated in CLAUDE.md. No global-namespace types.
    - `[SerializeField] private` `_camelCase` fields; read-only property if others need the value.
    - Required inspector refs: null-check once in `Awake` (`OnAwake` for `MonoBehaviour<T…>`), log an error naming
      the field and `gameObject.name`, then `enabled = false; return;`.

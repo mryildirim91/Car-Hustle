@@ -1,5 +1,5 @@
 """PostToolUse (Edit|Write): fast regex check of a project C# file against the
-'Known Pitfalls' in unity_coding_conventions.md.
+'Known Pitfalls' and Namespaces in unity_coding_conventions.md.
 
 Errors -> exit 2 (Claude must fix). Warnings only -> non-blocking context.
 Context-dependent rules (hot-path allocations, GetComponent in Update...) are
@@ -27,6 +27,8 @@ WARNINGS = [
     (r"\.material\s*[.=;)]", "renderer.material clones the material. Prefer sharedMaterial or a MaterialPropertyBlock."),
 ]
 
+TYPE_DECL = re.compile(r"^\s*(?:\[[^\]]*\]\s*)*(?:(?:public|internal|static|abstract|sealed|partial)\s+)*(?:class|struct|enum|interface)\s+\w+", re.MULTILINE)
+NAMESPACE_DECL = re.compile(r"^\s*namespace\s+[\w.]+", re.MULTILINE)
 PUBLIC_FIELD = re.compile(r"^\s*public\s+(?!.*\b(const|readonly|event|delegate|class|struct|enum|interface|record)\b)[^(){}=]*?\b\w+\s*(=[^;>]*)?;\s*(//.*)?$")
 SERIALIZED_FIELD = re.compile(r"\[\s*SerializeField\s*\]\s*(?:\[[^\]]*\]\s*)*(?:private\s+|protected\s+)?[\w<>\[\],.? ]+?\s+(\w+)\s*(=.*)?;")
 FIELD_DECL = re.compile(r"^\s*(?:\[[^\]]*\]\s*)*(?:private\s+|protected\s+)?[\w<>\[\],.? ]+?\s+(\w+)\s*(=.*)?;")
@@ -46,6 +48,9 @@ def main():
         lines = f.read().splitlines()
 
     errors, warnings = [], []
+    source = "\n".join(lines)
+    if TYPE_DECL.search(source) and not NAMESPACE_DECL.search(source):
+        errors.append(f"{rel}:1: Type outside a namespace. Wrap it in a block-scoped 'namespace <Root>.<Folder>' (see Namespaces; root is in CLAUDE.md).")
     previous_was_serialize_attribute = False
     for number, line in enumerate(lines, 1):
         stripped = line.strip()
