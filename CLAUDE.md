@@ -1,6 +1,10 @@
 # Zoo Escape
 
-Unity game project.
+Unity game project: a mobile endless runner where an escaped zoo animal changes species mid-run (ground animal, glide bird, sliding animal) while zookeepers chase it down a three-lane street.
+
+## Game Design
+
+The game design document is @GDD.md. Read it before designing or implementing any gameplay feature (controls, transformations, obstacles, street generation, chase, rewards, camera, curved-world view), and keep implementations consistent with it. Where the GDD marks something as a prototype proposal, treat it as tunable and ask before locking it in.
 
 ## Coding Conventions
 
