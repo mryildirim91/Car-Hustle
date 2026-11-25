@@ -150,6 +150,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ElephantRunner
   _forwardSpeed: 10
+  _maxForwardSpeed: 16
+  _speedRampDistance: 1500
   _laneWidth: 4
   _laneChangeDuration: 0.2
   _swipeThreshold: 0.06
@@ -1722,6 +1724,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5ab80f423139047cb9424826d690701d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ZooEscape.Gameplay.StreetGenerator
+  _runner: {fileID: 39005821}
   _camera: {fileID: 330585546}
   _openingSections:
   - {fileID: 5265104378106775666, guid: 882dbf0e783c04c31a98188ea0460245, type: 3}
@@ -1738,6 +1741,7 @@ MonoBehaviour:
   _spawnAheadDistance: 180
   _recycleBehindDistance: 25
   _roadsideLength: 24
+  _reactionTime: 0.6
 --- !u!4 &1877828069
 Transform:
   m_ObjectHideFlags: 0

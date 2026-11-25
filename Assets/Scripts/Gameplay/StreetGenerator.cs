@@ -8,6 +8,7 @@ namespace ZooEscape.Gameplay
         private const int PREWARM_PER_SECTION = 2;
         private const int PREWARM_PER_ROADSIDE_BLOCK = 3;
 
+        [SerializeField] private AnimalRunner _runner;
         [SerializeField] private Transform _camera;
         [Tooltip("Played once, in order, at the start of every run.")]
         [SerializeField] private StreetSection[] _openingSections;
@@ -22,14 +23,29 @@ namespace ZooEscape.Gameplay
         [SerializeField] private float _recycleBehindDistance = 25f;
         [SerializeField] private float _roadsideLength = 24f;
 
+        [Header("Difficulty")]
+        [Tooltip("Time the join rule gives the player to react at max speed.")]
+        [SerializeField] private float _reactionTime = 0.6f;
+
         private PieceStream _street;
         private PieceStream _roadside;
         private int _openingSpawned;
+        // Index into the opening sections followed by the regular ones; -1 before the first spawn.
         private int _previousSection = -1;
         private int _previousRoadsideBlock = -1;
+        // [previous, next] over the same combined indices: true when the join leaves a reachable route at max speed.
+        private bool[,] _canFollow;
+        private readonly List<int> _candidates = new List<int>();
 
         private void Awake()
         {
+            if (_runner == null)
+            {
+                Debug.LogError($"{nameof(_runner)} is not assigned on {gameObject.name}", this);
+                enabled = false;
+                return;
+            }
+
             if (_camera == null)
             {
                 Debug.LogError($"{nameof(_camera)} is not assigned on {gameObject.name}", this);
@@ -53,9 +69,10 @@ namespace ZooEscape.Gameplay
 
             // The opening sections come first in one list, so the street stream treats every section alike.
             int openingCount = _openingSections.Length;
-            var sectionPrefabs = new GameObject[openingCount + _sections.Length];
-            var sectionLengths = new float[sectionPrefabs.Length];
-            for (int i = 0; i < sectionPrefabs.Length; i++)
+            var allSections = new StreetSection[openingCount + _sections.Length];
+            var sectionPrefabs = new GameObject[allSections.Length];
+            var sectionLengths = new float[allSections.Length];
+            for (int i = 0; i < allSections.Length; i++)
             {
                 StreetSection section = i < openingCount ? _openingSections[i] : _sections[i - openingCount];
                 if (section == null || section.Length <= 0f)
@@ -65,8 +82,14 @@ namespace ZooEscape.Gameplay
                     enabled = false;
                     return;
                 }
+                allSections[i] = section;
                 sectionPrefabs[i] = section.gameObject;
                 sectionLengths[i] = section.Length;
+            }
+            if (!BuildJoinTable(allSections, openingCount))
+            {
+                enabled = false;
+                return;
             }
             // The opening plays once per run, so it is not prewarmed.
             _street = new PieceStream(transform, sectionPrefabs, sectionLengths, openingCount, PREWARM_PER_SECTION);
@@ -115,15 +138,151 @@ namespace ZooEscape.Gameplay
             }
         }
 
+        // The opening plays once, in order. After it: any unlocked section that is not the previous one and may follow it.
+        // Unlock is judged at the cursor, the distance where the section will actually be met. This assumes
+        // the street starts at z = 0 under the generator, so the cursor equals distance from the start.
         private int PickNextSection()
         {
             if (_openingSpawned < _openingSections.Length)
             {
-                return _openingSpawned++;
+                _previousSection = _openingSpawned++;
+                return _previousSection;
             }
 
-            _previousSection = PickIndex(_sections.Length, _previousSection);
-            return _openingSections.Length + _previousSection;
+            int openingCount = _openingSections.Length;
+            _candidates.Clear();
+            for (int i = 0; i < _sections.Length; i++)
+            {
+                int combinedIndex = openingCount + i;
+                if (combinedIndex != _previousSection
+                    && _canFollow[_previousSection, combinedIndex]
+                    && _sections[i].UnlockDistance <= _street.Cursor)
+                {
+                    _candidates.Add(combinedIndex);
+                }
+            }
+
+            // BuildJoinTable guarantees a candidate, so an empty list would be a bug and should throw.
+            _previousSection = _candidates[Random.Range(0, _candidates.Count)];
+            return _previousSection;
+        }
+
+        // Sidestep: the runner must clear the previous row, react, then change lanes before the next row's front.
+        public static float GetSidestepGap(float elephantLength, float speed, float reactionTime, float laneChangeDuration, int lanesToCross)
+        {
+            return elephantLength + speed * (reactionTime + lanesToCross * laneChangeDuration);
+        }
+
+        // Forced gesture (no open lane): measured front to front, because the previous row's latest legal move must be over in time.
+        public static float GetGestureGap(float moveDistance, float speed, float reactionTime)
+        {
+            return moveDistance + speed * reactionTime;
+        }
+
+        // From the worst starting lane, how many lanes it takes to reach the nearest open one.
+        public static int GetLanesToCross(bool[] laneOpen)
+        {
+            int worst = 0;
+            for (int from = 0; from < laneOpen.Length; from++)
+            {
+                int nearest = int.MaxValue;
+                for (int to = 0; to < laneOpen.Length; to++)
+                {
+                    if (laneOpen[to])
+                    {
+                        nearest = Mathf.Min(nearest, Mathf.Abs(from - to));
+                    }
+                }
+                worst = Mathf.Max(worst, nearest);
+            }
+            return worst;
+        }
+
+        // nextOffsetZ places the next row's section relative to the previous row's section.
+        private bool IsJoinSafe(StreetSection.Row previous, StreetSection.Row next, float nextOffsetZ)
+        {
+            float speed = _runner.MaxForwardSpeed;
+            float nextEntryZ = nextOffsetZ + next.EntryZ;
+
+            if (System.Array.IndexOf(next.LaneOpen, true) >= 0)
+            {
+                float gap = nextEntryZ - previous.ExitZ;
+                float needed = GetSidestepGap(_runner.ElephantLength, speed, _reactionTime, _runner.LaneChangeDuration, GetLanesToCross(next.LaneOpen));
+                return gap >= needed;
+            }
+
+            float moveDistance = Mathf.Max(_runner.GlideDistance, _runner.SlideDistance);
+            return nextEntryZ - previous.EntryZ >= GetGestureGap(moveDistance, speed, _reactionTime);
+        }
+
+        // Checks every section on its own, then every pair, at max speed. Each problem is logged once, at start-up.
+        // Returns false if anything was wrong, so the caller can stop instead of running on a broken street.
+        private bool BuildJoinTable(StreetSection[] sections, int openingCount)
+        {
+            bool valid = true;
+            var rows = new List<StreetSection.Row>[sections.Length];
+            for (int i = 0; i < sections.Length; i++)
+            {
+                rows[i] = sections[i].GetRows(_runner.LaneWidth, _runner.ElephantHalfWidth);
+                if (rows[i].Count == 0)
+                {
+                    Debug.LogError($"Section '{sections[i].name}' has no obstacle rows, so its joins can't be checked.", this);
+                    valid = false;
+                    continue;
+                }
+
+                for (int row = 1; row < rows[i].Count; row++)
+                {
+                    if (!IsJoinSafe(rows[i][row - 1], rows[i][row], 0f))
+                    {
+                        Debug.LogError($"Section '{sections[i].name}': row {row} follows row {row - 1} too closely for max speed.", this);
+                        valid = false;
+                    }
+                }
+            }
+
+            _canFollow = new bool[sections.Length, sections.Length];
+            for (int previous = 0; previous < sections.Length; previous++)
+            {
+                for (int next = 0; next < sections.Length; next++)
+                {
+                    if (rows[previous].Count > 0 && rows[next].Count > 0)
+                    {
+                        StreetSection.Row lastRow = rows[previous][rows[previous].Count - 1];
+                        _canFollow[previous, next] = IsJoinSafe(lastRow, rows[next][0], sections[previous].Length);
+                    }
+                }
+            }
+
+            for (int previous = 0; previous < sections.Length; previous++)
+            {
+                // The opening plays in order, so each opening section's only successor is the next one.
+                if (previous < openingCount - 1)
+                {
+                    if (!_canFollow[previous, previous + 1])
+                    {
+                        Debug.LogError($"Opening section '{sections[previous + 1].name}' cannot safely follow '{sections[previous].name}'.", this);
+                        valid = false;
+                    }
+                    continue;
+                }
+
+                // Any other section needs a regular successor that is already unlocked wherever it can appear.
+                float unlockedBy = previous < openingCount ? 0f : sections[previous].UnlockDistance;
+                bool hasSuccessor = false;
+                for (int next = openingCount; next < sections.Length && !hasSuccessor; next++)
+                {
+                    hasSuccessor = next != previous && _canFollow[previous, next] && sections[next].UnlockDistance <= unlockedBy;
+                }
+
+                if (!hasSuccessor)
+                {
+                    Debug.LogError($"Section '{sections[previous].name}' has no compatible successor that is unlocked by then.", this);
+                    valid = false;
+                }
+            }
+
+            return valid;
         }
 
         // Uniform pick that never repeats the previous index (pass -1 when there is none).

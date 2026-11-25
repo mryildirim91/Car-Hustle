@@ -31,7 +31,11 @@ namespace ZooEscape.Gameplay
         private static readonly int DEATH_STATE_HASH = Animator.StringToHash("Death");
 
         [Header("Run")]
+        [Tooltip("Start speed; it ramps up to Max Forward Speed over Speed Ramp Distance.")]
         [SerializeField] private float _forwardSpeed = 10f;
+        [Tooltip("Also the speed the street generator uses to check that every join leaves a reachable route.")]
+        [SerializeField] private float _maxForwardSpeed = 16f;
+        [SerializeField] private float _speedRampDistance = 1500f;
 
         [Header("Lanes")]
         [SerializeField] private float _laneWidth = 4f;
@@ -66,8 +70,18 @@ namespace ZooEscape.Gameplay
         // Starts true so a finger still down after a retry reload can't fire a swipe; only a new press arms it.
         private bool _swipeHandled = true;
         private float _endTime;
+        private float _startZ;
         private float _moveStartZ;
         private float _diveStartHeight;
+
+        public float LaneWidth => _laneWidth;
+        public float LaneChangeDuration => _laneChangeDuration;
+        public float GlideDistance => _glideDistance;
+        public float SlideDistance => _slideDistance;
+        public float MaxForwardSpeed => _maxForwardSpeed;
+        // World size of the elephant's box, which is the widest and longest form.
+        public float ElephantLength => _elephantCollider.size.z * _elephantCollider.transform.lossyScale.z;
+        public float ElephantHalfWidth => _elephantCollider.size.x * 0.5f * _elephantCollider.transform.lossyScale.x;
 
         private void Awake()
         {
@@ -122,6 +136,7 @@ namespace ZooEscape.Gameplay
                 return;
             }
 
+            _startZ = transform.position.z;
             SetForm(_elephantAnimator);
         }
 
@@ -135,11 +150,23 @@ namespace ZooEscape.Gameplay
 
             // Only this script writes z; the lane tween writes x only.
             Vector3 position = transform.position;
-            position.z += _forwardSpeed * Time.deltaTime;
+            float speed = GetForwardSpeed(position.z - _startZ, _forwardSpeed, _maxForwardSpeed, _speedRampDistance);
+            position.z += speed * Time.deltaTime;
             transform.position = position;
 
             UpdateMove();
             UpdateMoveInput();
+        }
+
+        // Linear ramp by distance run. Glide, dive and slide are distance-based, so they keep their length and get shorter in time.
+        public static float GetForwardSpeed(float distance, float startSpeed, float maxSpeed, float rampDistance)
+        {
+            if (rampDistance <= 0f)
+            {
+                return maxSpeed;
+            }
+
+            return Mathf.Lerp(startSpeed, maxSpeed, distance / rampDistance);
         }
 
         private void OnTriggerEnter(Collider other)
