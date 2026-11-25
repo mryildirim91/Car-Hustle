@@ -32,8 +32,6 @@ namespace ZooEscape.Gameplay
 
         [Header("Run")]
         [SerializeField] private float _forwardSpeed = 10f;
-        // Temporary: the GDD road has no finish line; remove with the finite test road once street generation lands.
-        [SerializeField] private float _finishZ = 110f;
 
         [Header("Lanes")]
         [SerializeField] private float _laneWidth = 4f;
@@ -140,12 +138,6 @@ namespace ZooEscape.Gameplay
             position.z += _forwardSpeed * Time.deltaTime;
             transform.position = position;
 
-            if (position.z >= _finishZ)
-            {
-                EndRun("Escaped! Tap to run again", crashed: false);
-                return;
-            }
-
             UpdateMove();
             UpdateMoveInput();
         }
@@ -156,7 +148,7 @@ namespace ZooEscape.Gameplay
             // Every form's collider is a child of this Rigidbody, so this sees all of them.
             if (_state != RunState.Ended)
             {
-                EndRun("Crashed! Tap to retry", crashed: true);
+                EndRun();
             }
         }
 
@@ -386,23 +378,14 @@ namespace ZooEscape.Gameplay
             _laneTween = Tween.PositionX(transform, (_laneIndex - CENTER_LANE_INDEX) * _laneWidth, _laneChangeDuration, Ease.OutQuad);
         }
 
-        private void EndRun(string message, bool crashed)
+        private void EndRun()
         {
             _state = RunState.Ended;
             _endTime = Time.time;
             _laneTween.Stop();
+            _activeAnimator.CrossFadeInFixedTime(DEATH_STATE_HASH, 0.1f);
 
-            if (crashed)
-            {
-                _activeAnimator.CrossFadeInFixedTime(DEATH_STATE_HASH, 0.1f);
-            }
-            else
-            {
-                // Escaping has no clip of its own yet, so hold the current pose.
-                _activeAnimator.speed = 0f;
-            }
-
-            _retryLabel.text = message;
+            _retryLabel.text = "Crashed! Tap to retry";
             _retryPrompt.SetActive(true);
         }
 
