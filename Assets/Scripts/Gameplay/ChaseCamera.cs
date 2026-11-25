@@ -10,6 +10,16 @@ namespace ZooEscape.Gameplay
         [Tooltip("0 = fixed on the road centre, 1 = follows the target's x exactly.")]
         [SerializeField, Range(0f, 1f)] private float _lateralFollow = 0.7f;
 
+        [Header("Curved world (render only)")]
+        [Tooltip("Metres ahead of the camera that stay level, so the animal's patch of road is flat.")]
+        [SerializeField] private float _curveFlatDistance = 15f;
+        [Tooltip("How far the road has sunk, in metres, 100 m ahead of the camera.")]
+        [SerializeField] private float _curveDropAt100m = 17f;
+        [Tooltip("How far the road has swept left, in metres, 100 m ahead of the camera.")]
+        [SerializeField] private float _curveLeftShiftAt100m = 8f;
+
+        private static readonly int CurvedWorldParamsId = Shader.PropertyToID("_CurvedWorldParams");
+
         private void Awake()
         {
             if (_target == null)
@@ -24,6 +34,19 @@ namespace ZooEscape.Gameplay
         {
             Vector3 targetPosition = _target.position;
             transform.position = new Vector3(targetPosition.x * _lateralFollow, _height, targetPosition.z - _distanceBehind);
+
+            // The bend is quadratic: offset = k * d^2, so the 100 m values in metres give k directly.
+            float bendRange = Mathf.Max(1f, 100f - _curveFlatDistance);
+            float bendScale = 1f / (bendRange * bendRange);
+            Shader.SetGlobalVector(CurvedWorldParamsId, new Vector4(
+                transform.position.z, _curveFlatDistance,
+                _curveDropAt100m * bendScale, _curveLeftShiftAt100m * bendScale));
+        }
+
+        // Globals outlive Play mode; zero means flat, so the Scene view goes back to normal.
+        private void OnDisable()
+        {
+            Shader.SetGlobalVector(CurvedWorldParamsId, Vector4.zero);
         }
     }
 }

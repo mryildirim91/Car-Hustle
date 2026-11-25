@@ -450,6 +450,8 @@ Shader "Toon/CustomToon"
 			}
 			
 
+			#include "Assets/Shaders/CurvedWorld.hlsl" // hand edit, not Amplify: curved-world bend
+
 			PackedVaryings VertexFunction( Attributes input  )
 			{
 				PackedVaryings output = (PackedVaryings)0;
@@ -469,6 +471,7 @@ Shader "Toon/CustomToon"
 				#endif
 
 				float3 vertexValue = defaultVertexValue;
+				vertexValue += CurvedWorldOffsetOS( input.positionOS.xyz ); // hand edit, not Amplify: curved-world bend
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -1088,6 +1091,8 @@ Shader "Toon/CustomToon"
 			float3 _LightPosition;
 
 			
+			#include "Assets/Shaders/CurvedWorld.hlsl" // hand edit, not Amplify: curved-world bend
+
 			PackedVaryings VertexFunction( Attributes input )
 			{
 				PackedVaryings output;
@@ -1104,6 +1109,7 @@ Shader "Toon/CustomToon"
 				#endif
 
 				float3 vertexValue = defaultVertexValue;
+				vertexValue += CurvedWorldOffsetOS( input.positionOS.xyz ); // hand edit, not Amplify: curved-world bend
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
 				#else
@@ -1389,6 +1395,8 @@ Shader "Toon/CustomToon"
 			
 
 			
+			#include "Assets/Shaders/CurvedWorld.hlsl" // hand edit, not Amplify: curved-world bend
+
 			PackedVaryings VertexFunction( Attributes input  )
 			{
 				PackedVaryings output = (PackedVaryings)0;
@@ -1405,6 +1413,7 @@ Shader "Toon/CustomToon"
 				#endif
 
 				float3 vertexValue = defaultVertexValue;
+				vertexValue += CurvedWorldOffsetOS( input.positionOS.xyz ); // hand edit, not Amplify: curved-world bend
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -1746,6 +1755,8 @@ Shader "Toon/CustomToon"
 			}
 			
 
+			#include "Assets/Shaders/CurvedWorld.hlsl" // hand edit, not Amplify: curved-world bend
+
 			PackedVaryings VertexFunction( Attributes input  )
 			{
 				PackedVaryings output = (PackedVaryings)0;
@@ -1784,6 +1795,7 @@ Shader "Toon/CustomToon"
 				#endif
 
 				float3 vertexValue = defaultVertexValue;
+				vertexValue += CurvedWorldOffsetOS( input.positionOS.xyz ); // hand edit, not Amplify: curved-world bend
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -2163,6 +2175,8 @@ Shader "Toon/CustomToon"
 			}
 			
 
+			#include "Assets/Shaders/CurvedWorld.hlsl" // hand edit, not Amplify: curved-world bend
+
 			PackedVaryings VertexFunction( Attributes input  )
 			{
 				PackedVaryings output = (PackedVaryings)0;
@@ -2201,6 +2215,7 @@ Shader "Toon/CustomToon"
 				#endif
 
 				float3 vertexValue = defaultVertexValue;
+				vertexValue += CurvedWorldOffsetOS( input.positionOS.xyz ); // hand edit, not Amplify: curved-world bend
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -2507,6 +2522,8 @@ Shader "Toon/CustomToon"
 			
 
 			
+			#include "Assets/Shaders/CurvedWorld.hlsl" // hand edit, not Amplify: curved-world bend
+
 			PackedVaryings VertexFunction( Attributes input  )
 			{
 				PackedVaryings output = (PackedVaryings)0;
@@ -2522,6 +2539,7 @@ Shader "Toon/CustomToon"
 				#endif
 
 				float3 vertexValue = defaultVertexValue;
+				vertexValue += CurvedWorldOffsetOS( input.positionOS.xyz ); // hand edit, not Amplify: curved-world bend
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -2998,6 +3016,8 @@ Shader "Toon/CustomToon"
 			}
 			
 
+			#include "Assets/Shaders/CurvedWorld.hlsl" // hand edit, not Amplify: curved-world bend
+
 			PackedVaryings VertexFunction( Attributes input  )
 			{
 				PackedVaryings output = (PackedVaryings)0;
@@ -3016,6 +3036,7 @@ Shader "Toon/CustomToon"
 				#endif
 
 				float3 vertexValue = defaultVertexValue;
+				vertexValue += CurvedWorldOffsetOS( input.positionOS.xyz ); // hand edit, not Amplify: curved-world bend
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -3505,6 +3526,8 @@ Shader "Toon/CustomToon"
 				float AlphaClipThreshold;
 			};
 
+			#include "Assets/Shaders/CurvedWorld.hlsl" // hand edit, not Amplify: curved-world bend
+
 			PackedVaryings VertexFunction(Attributes input  )
 			{
 				PackedVaryings output;
@@ -3523,6 +3546,7 @@ Shader "Toon/CustomToon"
 				#endif
 
 				float3 vertexValue = defaultVertexValue;
+				vertexValue += CurvedWorldOffsetOS( input.positionOS.xyz ); // hand edit, not Amplify: curved-world bend
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -3781,6 +3805,8 @@ Shader "Toon/CustomToon"
 				float AlphaClipThreshold;
 			};
 
+			#include "Assets/Shaders/CurvedWorld.hlsl" // hand edit, not Amplify: curved-world bend
+
 			PackedVaryings VertexFunction( Attributes input  )
 			{
 				PackedVaryings output;
@@ -3799,6 +3825,7 @@ Shader "Toon/CustomToon"
 				#endif
 
 				float3 vertexValue = defaultVertexValue;
+				vertexValue += CurvedWorldOffsetOS( input.positionOS.xyz ); // hand edit, not Amplify: curved-world bend
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;
@@ -4064,6 +4091,8 @@ Shader "Toon/CustomToon"
 			
 
 			
+			#include "Assets/Shaders/CurvedWorld.hlsl" // hand edit, not Amplify: curved-world bend
+
 			PackedVaryings VertexFunction( Attributes input  )
 			{
 				PackedVaryings output = (PackedVaryings)0;
@@ -4080,6 +4109,7 @@ Shader "Toon/CustomToon"
 				#endif
 
 				float3 vertexValue = defaultVertexValue;
+				vertexValue += CurvedWorldOffsetOS( input.positionOS.xyz ); // hand edit, not Amplify: curved-world bend
 
 				#ifdef ASE_ABSOLUTE_VERTEX_POS
 					input.positionOS.xyz = vertexValue;

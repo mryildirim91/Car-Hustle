@@ -815,7 +815,7 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 330585543}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.15643448, y: 0, z: 0, w: 0.98768836}
+  m_LocalRotation: {x: 0.19936793, y: 0, z: 0, w: 0.9799247}
   m_LocalPosition: {x: 0, y: 6, z: -3}
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
@@ -879,9 +879,12 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ChaseCamera
   _target: {fileID: 39005823}
-  _height: 6
-  _distanceBehind: 9
+  _height: 8.5
+  _distanceBehind: 8
   _lateralFollow: 0.7
+  _curveFlatDistance: 15
+  _curveDropAt100m: 17
+  _curveLeftShiftAt100m: 8
 --- !u!1 &410087039
 GameObject:
   m_ObjectHideFlags: 0
