@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace ZooEscape.Gameplay
+namespace CarHustle.Gameplay
 {
     [RequireComponent(typeof(Camera))]
     public class ChaseCamera : MonoBehaviour

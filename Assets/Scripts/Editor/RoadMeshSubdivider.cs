@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEditor;
 using UnityEngine;
 
-namespace ZooEscape.Editor
+namespace CarHustle.Editor
 {
     // The curved-world shader bends vertices only, so the 24 m asphalt quads of Road_3M would
     // sag as straight chords and crack against the kerbs. This rebuilds them as short strips.

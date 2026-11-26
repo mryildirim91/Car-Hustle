@@ -2,8 +2,8 @@
 // _CurvedWorldParams = (originZ, flatDistance, kDown, kLeft), set globally by ChaseCamera.
 // All zeros means no bend, so the Scene view stays flat for authoring.
 // Declared outside UnityPerMaterial on purpose: it is a global, so SRP Batcher stays compatible.
-#ifndef ZOOESCAPE_CURVED_WORLD_INCLUDED
-#define ZOOESCAPE_CURVED_WORLD_INCLUDED
+#ifndef CARHUSTLE_CURVED_WORLD_INCLUDED
+#define CARHUSTLE_CURVED_WORLD_INCLUDED
 
 float4 _CurvedWorldParams;
 

@@ -1,9 +1,9 @@
 using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
-using ZooEscape.Gameplay;
+using CarHustle.Gameplay;
 
-namespace ZooEscape.Tests.Editor
+namespace CarHustle.Tests.Editor
 {
     public class StreetSectionTests
     {

@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
-namespace ZooEscape.Gameplay
+namespace CarHustle.Gameplay
 {
     public class AnimalRunner : MonoBehaviour
     {

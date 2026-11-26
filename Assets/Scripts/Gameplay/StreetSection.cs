@@ -1,7 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace ZooEscape.Gameplay
+namespace CarHustle.Gameplay
 {
     public class StreetSection : MonoBehaviour
     {

@@ -1,8 +1,8 @@
 using NUnit.Framework;
-using ZooEscape.Gameplay;
-using static ZooEscape.Gameplay.AnimalRunner;
+using CarHustle.Gameplay;
+using static CarHustle.Gameplay.AnimalRunner;
 
-namespace ZooEscape.Tests.Editor
+namespace CarHustle.Tests.Editor
 {
     public class AnimalRunnerTests
     {

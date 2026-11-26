@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-namespace ZooEscape.Gameplay
+namespace CarHustle.Gameplay
 {
     public class StreetGenerator : MonoBehaviour
     {

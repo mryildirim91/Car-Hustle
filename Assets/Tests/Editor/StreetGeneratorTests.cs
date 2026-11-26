@@ -1,7 +1,7 @@
 using NUnit.Framework;
-using ZooEscape.Gameplay;
+using CarHustle.Gameplay;
 
-namespace ZooEscape.Tests.Editor
+namespace CarHustle.Tests.Editor
 {
     public class StreetGeneratorTests
     {
