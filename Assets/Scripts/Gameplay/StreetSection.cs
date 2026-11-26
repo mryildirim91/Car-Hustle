@@ -87,7 +87,7 @@ namespace CarHustle.Gameplay
                 for (int lane = 0; lane < LANE_COUNT; lane++)
                 {
                     float laneCenterX = (lane - CENTER_LANE_INDEX) * laneWidth;
-                    // An elephant-wide box in this lane touches the collider, so the lane is blocked.
+                    // A car-wide box in this lane touches the collider, so the lane is blocked.
                     if (boxes[i].min.x < laneCenterX + halfWidth && boxes[i].max.x > laneCenterX - halfWidth)
                     {
                         laneOpen[lane] = false;

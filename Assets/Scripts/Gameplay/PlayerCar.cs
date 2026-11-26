@@ -6,29 +6,19 @@ using UnityEngine.SceneManagement;
 
 namespace CarHustle.Gameplay
 {
-    public class AnimalRunner : MonoBehaviour
+    public class PlayerCar : MonoBehaviour
     {
         public enum RunState
         {
-            Running,
-            Gliding,
-            Diving,
-            Sliding,
+            Driving,
+            Jumping,
+            Shrunk,
             Ended
-        }
-
-        public enum MoveAction
-        {
-            None,
-            Glide,
-            Dive,
-            Slide
         }
 
         private const int LANE_COUNT = 3;
         private const int CENTER_LANE_INDEX = LANE_COUNT / 2;
         private const int TARGET_FRAME_RATE = 60;
-        private static readonly int DEATH_STATE_HASH = Animator.StringToHash("Death");
 
         [Header("Run")]
         [Tooltip("Start speed; it ramps up to Max Forward Speed over Speed Ramp Distance.")]
@@ -44,73 +34,69 @@ namespace CarHustle.Gameplay
         [SerializeField] private float _swipeThreshold = 0.06f;
 
         [Header("Moves")]
-        [SerializeField] private float _glideDistance = 14f;
-        [SerializeField] private float _glideHeight = 2f;
-        [SerializeField] private float _diveDistance = 3f;
-        [SerializeField] private float _slideDistance = 12f;
-        [Tooltip("Obstacle layers; a finished slide holds while the elephant would pop up inside one.")]
+        [SerializeField] private float _jumpDistance = 14f;
+        [SerializeField] private float _jumpHeight = 2f;
+        [SerializeField] private float _shrinkDistance = 12f;
+        [Tooltip("Size of the shrunk car as a fraction of full size.")]
+        [SerializeField] private float _shrinkScale = 0.6f;
+        [Tooltip("Seconds it takes to shrink, and to grow back.")]
+        [SerializeField] private float _resizeDuration = 0.15f;
+        [Tooltip("Obstacle layers; the car stays small while growing back would put it inside one.")]
         [SerializeField] private LayerMask _obstacleLayers;
+
+        [Header("Effects")]
+        [Tooltip("Scale added to the car as it takes off.")]
+        [SerializeField] private Vector3 _takeoffStretch = new Vector3(-0.06f, 0.12f, -0.06f);
+        [Tooltip("Scale added to the car as it lands.")]
+        [SerializeField] private Vector3 _landingSquash = new Vector3(0.1f, -0.18f, 0.1f);
+        [SerializeField] private float _squashDuration = 0.25f;
+        [SerializeField] private float _squashFrequency = 2f;
+        [Tooltip("The camera shakes by rotating, because the chase camera rewrites its position every frame.")]
+        [SerializeField] private Transform _cameraTransform;
+        [Tooltip("Degrees.")]
+        [SerializeField] private Vector3 _crashShakeStrength = new Vector3(2f, 2f, 1f);
+        [SerializeField] private float _crashShakeDuration = 0.35f;
+        [SerializeField] private float _crashShakeFrequency = 15f;
 
         [Header("Retry")]
         [SerializeField] private float _retryInputDelay = 0.4f;
         [SerializeField] private GameObject _retryPrompt;
         [SerializeField] private TMP_Text _retryLabel;
 
-        [Header("Forms")]
-        [SerializeField] private Animator _elephantAnimator;
-        [SerializeField] private Animator _parrotAnimator;
-        [SerializeField] private Animator _penguinAnimator;
-        [SerializeField] private BoxCollider _elephantCollider;
+        [Header("Car")]
+        [Tooltip("The box on the car model's root, a child of this object. The root is scaled to shrink, so its pivot must be at tyre height.")]
+        [SerializeField] private BoxCollider _carCollider;
 
-        private Animator _activeAnimator;
-        private RunState _state = RunState.Running;
+        private RunState _state = RunState.Driving;
         private int _laneIndex = CENTER_LANE_INDEX;
         private Tween _laneTween;
+        private Tween _scaleTween;
+        private Tween _squashTween;
         private Vector2 _touchStartPosition;
         // Starts true so a finger still down after a retry reload can't fire a swipe; only a new press arms it.
         private bool _swipeHandled = true;
         private float _endTime;
         private float _startZ;
         private float _moveStartZ;
-        private float _diveStartHeight;
+        private Vector3 _fullScale;
+        private Vector3 _fullWorldScale;
 
         public float LaneWidth => _laneWidth;
         public float LaneChangeDuration => _laneChangeDuration;
-        public float GlideDistance => _glideDistance;
-        public float SlideDistance => _slideDistance;
+        public float JumpDistance => _jumpDistance;
+        public float ShrinkDistance => _shrinkDistance;
         public float MaxForwardSpeed => _maxForwardSpeed;
-        // World size of the elephant's box, which is the widest and longest form.
-        public float ElephantLength => _elephantCollider.size.z * _elephantCollider.transform.lossyScale.z;
-        public float ElephantHalfWidth => _elephantCollider.size.x * 0.5f * _elephantCollider.transform.lossyScale.x;
+        // World size of the car's box. Only right at full size, as it is when the street generator reads it in Awake.
+        public float CarLength => _carCollider.size.z * _carCollider.transform.lossyScale.z;
+        public float CarHalfWidth => _carCollider.size.x * 0.5f * _carCollider.transform.lossyScale.x;
 
         private void Awake()
         {
             Application.targetFrameRate = TARGET_FRAME_RATE;
 
-            if (_elephantAnimator == null)
+            if (_carCollider == null)
             {
-                Debug.LogError($"{nameof(_elephantAnimator)} is not assigned on {gameObject.name}", this);
-                enabled = false;
-                return;
-            }
-
-            if (_parrotAnimator == null)
-            {
-                Debug.LogError($"{nameof(_parrotAnimator)} is not assigned on {gameObject.name}", this);
-                enabled = false;
-                return;
-            }
-
-            if (_penguinAnimator == null)
-            {
-                Debug.LogError($"{nameof(_penguinAnimator)} is not assigned on {gameObject.name}", this);
-                enabled = false;
-                return;
-            }
-
-            if (_elephantCollider == null)
-            {
-                Debug.LogError($"{nameof(_elephantCollider)} is not assigned on {gameObject.name}", this);
+                Debug.LogError($"{nameof(_carCollider)} is not assigned on {gameObject.name}", this);
                 enabled = false;
                 return;
             }
@@ -118,6 +104,13 @@ namespace CarHustle.Gameplay
             if (_obstacleLayers.value == 0)
             {
                 Debug.LogError($"{nameof(_obstacleLayers)} is empty on {gameObject.name}", this);
+                enabled = false;
+                return;
+            }
+
+            if (_cameraTransform == null)
+            {
+                Debug.LogError($"{nameof(_cameraTransform)} is not assigned on {gameObject.name}", this);
                 enabled = false;
                 return;
             }
@@ -137,7 +130,8 @@ namespace CarHustle.Gameplay
             }
 
             _startZ = transform.position.z;
-            SetForm(_elephantAnimator);
+            _fullScale = _carCollider.transform.localScale;
+            _fullWorldScale = _carCollider.transform.lossyScale;
         }
 
         private void Update()
@@ -154,11 +148,11 @@ namespace CarHustle.Gameplay
             position.z += speed * Time.deltaTime;
             transform.position = position;
 
-            UpdateMove();
+            UpdateMove(speed);
             UpdateMoveInput();
         }
 
-        // Linear ramp by distance run. Glide, dive and slide are distance-based, so they keep their length and get shorter in time.
+        // Linear ramp by distance run. Jumping and shrinking are distance-based, so they keep their length and get shorter in time.
         public static float GetForwardSpeed(float distance, float startSpeed, float maxSpeed, float rampDistance)
         {
             if (rampDistance <= 0f)
@@ -172,7 +166,7 @@ namespace CarHustle.Gameplay
         private void OnTriggerEnter(Collider other)
         {
             // The collision matrix lets only the Obstacle layer reach the Player layer.
-            // Every form's collider is a child of this Rigidbody, so this sees all of them.
+            // The car's collider is a child of this Rigidbody, so its contacts arrive here.
             if (_state != RunState.Ended)
             {
                 EndRun();
@@ -194,11 +188,11 @@ namespace CarHustle.Gameplay
                 }
                 else if (keyboard.upArrowKey.wasPressedThisFrame)
                 {
-                    SwipeUp();
+                    TryJump();
                 }
                 else if (keyboard.downArrowKey.wasPressedThisFrame)
                 {
-                    SwipeDown();
+                    TryShrink();
                 }
             }
 
@@ -232,132 +226,84 @@ namespace CarHustle.Gameplay
                 }
                 else if (delta.y > 0f)
                 {
-                    SwipeUp();
+                    TryJump();
                 }
                 else
                 {
-                    SwipeDown();
+                    TryShrink();
                 }
 
                 _swipeHandled = true;
             }
         }
 
-        // Up only works from the ground; down slides from the ground and dives out of a glide. Anything else is ignored.
-        public static MoveAction GetUpAction(RunState state)
+        // Jumping and shrinking start only from normal driving. A swipe during either is dropped, not buffered.
+        public static bool CanStartMove(RunState state)
         {
-            return state == RunState.Running ? MoveAction.Glide : MoveAction.None;
+            return state == RunState.Driving;
         }
 
-        public static MoveAction GetDownAction(RunState state)
-        {
-            switch (state)
-            {
-                case RunState.Running:
-                    return MoveAction.Slide;
-                case RunState.Gliding:
-                    return MoveAction.Dive;
-                default:
-                    return MoveAction.None;
-            }
-        }
-
-        // A parabola over the glide: 0 at takeoff and landing, peakHeight at the midpoint.
-        public static float GetGlideHeight(float progress, float peakHeight)
+        // A parabola over the jump: 0 at takeoff and landing, peakHeight at the midpoint.
+        public static float GetJumpHeight(float progress, float peakHeight)
         {
             return 4f * peakHeight * progress * (1f - progress);
         }
 
-        private void SwipeUp()
+        private void TryJump()
         {
-            if (GetUpAction(_state) == MoveAction.Glide)
+            // A live scale tween while driving means the car is still growing back, and moves need normal size.
+            if (!CanStartMove(_state) || _scaleTween.isAlive)
             {
-                StartGlide();
+                return;
             }
+
+            _state = RunState.Jumping;
+            _moveStartZ = transform.position.z;
+            Squash(_takeoffStretch);
         }
 
-        private void SwipeDown()
+        private void TryShrink()
         {
-            MoveAction action = GetDownAction(_state);
-            if (action == MoveAction.Slide)
+            if (!CanStartMove(_state) || _scaleTween.isAlive)
             {
-                StartSlide();
+                return;
             }
-            else if (action == MoveAction.Dive)
-            {
-                StartDive();
-            }
-        }
 
-        private void StartGlide()
-        {
-            _state = RunState.Gliding;
+            _state = RunState.Shrunk;
             _moveStartZ = transform.position.z;
-            SetForm(_parrotAnimator);
-        }
-
-        private void StartDive()
-        {
-            // The parrot keeps its model; only the descent changes.
-            _state = RunState.Diving;
-            _moveStartZ = transform.position.z;
-            _diveStartHeight = transform.position.y;
-        }
-
-        private void StartSlide()
-        {
-            _state = RunState.Sliding;
-            _moveStartZ = transform.position.z;
-            SetForm(_penguinAnimator);
+            ResizeCar(_fullScale * _shrinkScale);
         }
 
         // Moves are measured in distance, not time, so they play out the same at any frame rate.
-        private void UpdateMove()
+        private void UpdateMove(float speed)
         {
             float distance = transform.position.z - _moveStartZ;
 
             switch (_state)
             {
-                case RunState.Gliding:
-                    float glideProgress = distance / _glideDistance;
-                    if (glideProgress >= 1f)
+                case RunState.Jumping:
+                    float jumpProgress = distance / _jumpDistance;
+                    if (jumpProgress >= 1f)
                     {
                         SetHeight(0f);
-                        EndMove();
+                        _state = RunState.Driving;
+                        Squash(_landingSquash);
                     }
                     else
                     {
-                        SetHeight(GetGlideHeight(glideProgress, _glideHeight));
+                        SetHeight(GetJumpHeight(jumpProgress, _jumpHeight));
                     }
                     break;
 
-                case RunState.Diving:
-                    float diveProgress = distance / _diveDistance;
-                    if (diveProgress >= 1f)
+                case RunState.Shrunk:
+                    // Re-checked every frame: growing inside a gate the player shrank under would read as unfair.
+                    if (distance >= _shrinkDistance && !FullSizeWouldOverlapObstacle(speed))
                     {
-                        SetHeight(0f);
-                        StartSlide();
-                    }
-                    else
-                    {
-                        SetHeight(_diveStartHeight * (1f - diveProgress));
-                    }
-                    break;
-
-                case RunState.Sliding:
-                    // Re-checked every frame: popping up inside a gate the player slid under would read as unfair.
-                    if (distance >= _slideDistance && !ElephantWouldOverlapObstacle())
-                    {
-                        EndMove();
+                        _state = RunState.Driving;
+                        ResizeCar(_fullScale);
                     }
                     break;
             }
-        }
-
-        private void EndMove()
-        {
-            _state = RunState.Running;
-            SetForm(_elephantAnimator);
         }
 
         private void SetHeight(float height)
@@ -367,26 +313,41 @@ namespace CarHustle.Gameplay
             transform.position = position;
         }
 
-        // Only the active model is enabled, so its body and collider switch in the same call.
-        private void SetForm(Animator form)
+        // Scaling about the car's pivot keeps the tyres on the road, and the collider scales with the body.
+        private void ResizeCar(Vector3 scale)
         {
-            _elephantAnimator.gameObject.SetActive(form == _elephantAnimator);
-            _parrotAnimator.gameObject.SetActive(form == _parrotAnimator);
-            _penguinAnimator.gameObject.SetActive(form == _penguinAnimator);
-            _activeAnimator = form;
+            _scaleTween.Stop();
+            _scaleTween = Tween.Scale(_carCollider.transform, scale, _resizeDuration);
         }
 
-        // The elephant model is inactive during a slide, so build its box from the transform instead of collider.bounds.
-        private bool ElephantWouldOverlapObstacle()
+        // Punches this unscaled root: the shrink tween owns the car's own scale, and this pivot is at tyre height,
+        // so the tyres stay on the road and the collider squashes with the body.
+        private void Squash(Vector3 strength)
         {
-            Transform colliderTransform = _elephantCollider.transform;
-            Vector3 center = colliderTransform.TransformPoint(_elephantCollider.center);
-            Vector3 halfExtents = Vector3.Scale(_elephantCollider.size * 0.5f, colliderTransform.lossyScale);
+            _squashTween.Stop();
+            // A punch returns to the scale it started from, so it must never start half squashed.
+            transform.localScale = Vector3.one;
+            _squashTween = Tween.PunchScale(transform, strength, _squashDuration, _squashFrequency);
+        }
+
+        // The car is still small here, so the box is built from the cached full scale instead of collider.bounds.
+        private bool FullSizeWouldOverlapObstacle(float speed)
+        {
+            Transform body = _carCollider.transform;
+            Vector3 center = body.position + body.rotation * Vector3.Scale(_carCollider.center, _fullWorldScale);
+            Vector3 halfExtents = Vector3.Scale(_carCollider.size * 0.5f, _fullWorldScale);
+
+            // Stretched over the road covered while growing, so the car never grows into a shutter just ahead.
+            // The run always heads along world +z, whichever way the model's root is turned.
+            float growDistance = speed * _resizeDuration;
+            center.z += growDistance * 0.5f;
+            halfExtents.z += growDistance * 0.5f;
+
             // Obstacles are triggers, so they only count with QueryTriggerInteraction.Collide.
-            return Physics.CheckBox(center, halfExtents, colliderTransform.rotation, _obstacleLayers, QueryTriggerInteraction.Collide);
+            return Physics.CheckBox(center, halfExtents, body.rotation, _obstacleLayers, QueryTriggerInteraction.Collide);
         }
 
-        // Outer lanes clamp: a swipe toward the road edge keeps the animal in its lane.
+        // Outer lanes clamp: a swipe toward the road edge keeps the car in its lane.
         public static int GetTargetLane(int currentLane, int direction)
         {
             return Mathf.Clamp(currentLane + direction, 0, LANE_COUNT - 1);
@@ -410,10 +371,12 @@ namespace CarHustle.Gameplay
             _state = RunState.Ended;
             _endTime = Time.time;
             _laneTween.Stop();
-            _activeAnimator.CrossFadeInFixedTime(DEATH_STATE_HASH, 0.1f);
+            _scaleTween.Stop();
+            _squashTween.Stop();
 
             _retryLabel.text = "Crashed! Tap to retry";
             _retryPrompt.SetActive(true);
+            Tween.ShakeLocalRotation(_cameraTransform, _crashShakeStrength, _crashShakeDuration, _crashShakeFrequency);
         }
 
         private void UpdateRetryInput()
@@ -427,7 +390,7 @@ namespace CarHustle.Gameplay
             Pointer pointer = Pointer.current;
             if (pointer != null && pointer.press.wasPressedThisFrame)
             {
-                // Reloading resets elephant, camera, van, UI and input state together.
+                // Reloading resets car, camera, street, UI and input state together.
                 SceneManager.LoadScene(gameObject.scene.buildIndex);
             }
         }

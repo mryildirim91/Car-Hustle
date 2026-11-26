@@ -5,17 +5,17 @@ namespace CarHustle.Tests.Editor
 {
     public class StreetGeneratorTests
     {
-        // Runner values at max speed: elephant 3.4 m long, 16 m/s, 0.6 s reaction, 0.2 s per lane change.
-        private const float ELEPHANT_LENGTH = 3.4f;
+        // Runner values at max speed: car 4.6 m long, 16 m/s, 0.6 s reaction, 0.2 s per lane change.
+        private const float CAR_LENGTH = 4.6f;
         private const float SPEED = 16f;
         private const float REACTION_TIME = 0.6f;
         private const float LANE_CHANGE_DURATION = 0.2f;
 
-        [TestCase(1, 16.2f)]
-        [TestCase(2, 19.4f)]
+        [TestCase(1, 17.4f)]
+        [TestCase(2, 20.6f)]
         public void GetSidestepGap_GrowsWithEachLaneToCross(int lanesToCross, float expectedGap)
         {
-            float gap = StreetGenerator.GetSidestepGap(ELEPHANT_LENGTH, SPEED, REACTION_TIME, LANE_CHANGE_DURATION, lanesToCross);
+            float gap = StreetGenerator.GetSidestepGap(CAR_LENGTH, SPEED, REACTION_TIME, LANE_CHANGE_DURATION, lanesToCross);
 
             Assert.AreEqual(expectedGap, gap, 0.001f);
         }
@@ -34,7 +34,7 @@ namespace CarHustle.Tests.Editor
         [Test]
         public void GetGestureGap_IsLongestMovePlusReactionDistance()
         {
-            // The glide (14 m) is the longer of glide and slide (12 m).
+            // The jump (14 m) is the longer of jump and shrink (12 m).
             Assert.AreEqual(23.6f, StreetGenerator.GetGestureGap(14f, SPEED, REACTION_TIME), 0.001f);
         }
     }

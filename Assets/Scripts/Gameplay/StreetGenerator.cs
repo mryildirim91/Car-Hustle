@@ -15,7 +15,7 @@ namespace CarHustle.Gameplay
         // Top of the pavement, where everything on the roadside stands: the road tile's root at y -0.1 plus its 0.3 m kerb.
         private const float GROUND_Y = 0.2f;
 
-        [SerializeField] private AnimalRunner _runner;
+        [SerializeField] private PlayerCar _runner;
         [SerializeField] private Transform _camera;
         [Tooltip("Played once, in order, at the start of every run.")]
         [SerializeField] private StreetSection[] _openingSections;
@@ -185,9 +185,9 @@ namespace CarHustle.Gameplay
         }
 
         // Sidestep: the runner must clear the previous row, react, then change lanes before the next row's front.
-        public static float GetSidestepGap(float elephantLength, float speed, float reactionTime, float laneChangeDuration, int lanesToCross)
+        public static float GetSidestepGap(float carLength, float speed, float reactionTime, float laneChangeDuration, int lanesToCross)
         {
-            return elephantLength + speed * (reactionTime + lanesToCross * laneChangeDuration);
+            return carLength + speed * (reactionTime + lanesToCross * laneChangeDuration);
         }
 
         // Forced gesture (no open lane): measured front to front, because the previous row's latest legal move must be over in time.
@@ -224,11 +224,11 @@ namespace CarHustle.Gameplay
             if (System.Array.IndexOf(next.LaneOpen, true) >= 0)
             {
                 float gap = nextEntryZ - previous.ExitZ;
-                float needed = GetSidestepGap(_runner.ElephantLength, speed, _reactionTime, _runner.LaneChangeDuration, GetLanesToCross(next.LaneOpen));
+                float needed = GetSidestepGap(_runner.CarLength, speed, _reactionTime, _runner.LaneChangeDuration, GetLanesToCross(next.LaneOpen));
                 return gap >= needed;
             }
 
-            float moveDistance = Mathf.Max(_runner.GlideDistance, _runner.SlideDistance);
+            float moveDistance = Mathf.Max(_runner.JumpDistance, _runner.ShrinkDistance);
             return nextEntryZ - previous.EntryZ >= GetGestureGap(moveDistance, speed, _reactionTime);
         }
 
@@ -240,7 +240,7 @@ namespace CarHustle.Gameplay
             var rows = new List<StreetSection.Row>[sections.Length];
             for (int i = 0; i < sections.Length; i++)
             {
-                rows[i] = sections[i].GetRows(_runner.LaneWidth, _runner.ElephantHalfWidth);
+                rows[i] = sections[i].GetRows(_runner.LaneWidth, _runner.CarHalfWidth);
                 if (rows[i].Count == 0)
                 {
                     Debug.LogError($"Section '{sections[i].name}' has no obstacle rows, so its joins can't be checked.", this);
