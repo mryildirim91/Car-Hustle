@@ -883,7 +883,7 @@ MonoBehaviour:
   _distanceBehind: 8
   _lateralFollow: 0.7
   _curveFlatDistance: 15
-  _curveDropAt100m: 15
+  _curveDropAt100m: 17
   _curveLeftShiftAt100m: 8
 --- !u!1 &410087039
 GameObject:
