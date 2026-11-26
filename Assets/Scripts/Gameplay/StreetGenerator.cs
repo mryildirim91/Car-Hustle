@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 namespace ZooEscape.Gameplay
 {
@@ -7,6 +8,10 @@ namespace ZooEscape.Gameplay
     {
         private const int PREWARM_PER_SECTION = 2;
         private const int PREWARM_PER_ROADSIDE_BLOCK = 3;
+        private const int PREWARM_PER_BUILDING = 1;
+        private const int PREWARM_PER_TREE = 3;
+        // Top of the pavement, where buildings and trees stand: the road tile's root at y -0.1 plus its 0.3 m kerb.
+        private const float GROUND_Y = 0.2f;
 
         [SerializeField] private AnimalRunner _runner;
         [SerializeField] private Transform _camera;
@@ -15,27 +20,35 @@ namespace ZooEscape.Gameplay
         [SerializeField] private StreetSection[] _sections;
         [Tooltip("Blocks of fixed length with content at |x| >= 8 on both sides. May stay empty until they are authored.")]
         [SerializeField] private GameObject[] _roadsideBlocks;
+        [Tooltip("Picked at random, independently for each side. Their fronts must face +x.")]
+        [SerializeField] private GameObject[] _buildings;
+        [Tooltip("Picked at random, independently for each side.")]
+        [SerializeField] private GameObject[] _trees;
 
         [Header("Spawning")]
         [Tooltip("Measured from the camera. Must stay beyond the point where the curved-world crest hides the tallest building.")]
         [SerializeField] private float _spawnAheadDistance = 180f;
-        [Tooltip("Measured behind the camera. Keep it large enough that a tall building's forward shadow never vanishes from the visible road.")]
+        [Tooltip("Measured behind the camera. Keep it large enough that a recycled piece's forward shadow never vanishes from the visible road.")]
         [SerializeField] private float _recycleBehindDistance = 25f;
         [SerializeField] private float _roadsideLength = 24f;
+        [Tooltip("Distance from the road centre to the building fronts.")]
+        [SerializeField] private float _buildingLineX = 16f;
+        [Tooltip("Distance from the road centre to the tree trunks.")]
+        [SerializeField] private float _treeLineX = 12f;
+        [SerializeField] private float _treeSpacing = 12f;
 
         [Header("Difficulty")]
         [Tooltip("Time the join rule gives the player to react at max speed.")]
         [SerializeField] private float _reactionTime = 0.6f;
 
         private PieceStream _street;
-        private PieceStream _roadside;
         private int _openingSpawned;
         // Index into the opening sections followed by the regular ones; -1 before the first spawn.
         private int _previousSection = -1;
-        private int _previousRoadsideBlock = -1;
         // [previous, next] over the same combined indices: true when the join leaves a reachable route at max speed.
         private bool[,] _canFollow;
         private readonly List<int> _candidates = new List<int>();
+        private readonly List<PieceStream> _roadsideStreams = new List<PieceStream>();
 
         private void Awake()
         {
@@ -92,27 +105,13 @@ namespace ZooEscape.Gameplay
                 return;
             }
             // The opening plays once per run, so it is not prewarmed.
-            _street = new PieceStream(transform, sectionPrefabs, sectionLengths, openingCount, PREWARM_PER_SECTION);
+            _street = new PieceStream(transform, sectionPrefabs, sectionLengths, new Vector3[allSections.Length],
+                Quaternion.identity, openingCount, PREWARM_PER_SECTION);
 
-            if (_roadsideBlocks.Length > 0 && _roadsideLength <= 0f)
+            if (!BuildRoadsideStreams())
             {
-                Debug.LogError($"{nameof(_roadsideLength)} must be positive on {gameObject.name}", this);
                 enabled = false;
-                return;
             }
-
-            var roadsideLengths = new float[_roadsideBlocks.Length];
-            for (int i = 0; i < roadsideLengths.Length; i++)
-            {
-                if (_roadsideBlocks[i] == null)
-                {
-                    Debug.LogError($"A roadside block slot is empty on {gameObject.name}", this);
-                    enabled = false;
-                    return;
-                }
-                roadsideLengths[i] = _roadsideLength;
-            }
-            _roadside = new PieceStream(transform, _roadsideBlocks, roadsideLengths, 0, PREWARM_PER_ROADSIDE_BLOCK);
         }
 
         private void Update()
@@ -127,13 +126,13 @@ namespace ZooEscape.Gameplay
                 _street.Place(PickNextSection());
             }
 
-            if (_roadside.PrefabCount > 0)
+            for (int i = 0; i < _roadsideStreams.Count; i++)
             {
-                _roadside.Recycle(recycleBelowZ);
-                while (_roadside.Cursor < spawnUpToZ)
+                PieceStream stream = _roadsideStreams[i];
+                stream.Recycle(recycleBelowZ);
+                while (stream.Cursor < spawnUpToZ)
                 {
-                    _previousRoadsideBlock = PickIndex(_roadside.PrefabCount, _previousRoadsideBlock);
-                    _roadside.Place(_previousRoadsideBlock);
+                    stream.PlaceRandom();
                 }
             }
         }
@@ -285,21 +284,127 @@ namespace ZooEscape.Gameplay
             return valid;
         }
 
-        // Uniform pick that never repeats the previous index (pass -1 when there is none).
-        private static int PickIndex(int count, int previous)
+        // Pavement, buildings and trees are separate streams, so each repeats on its own rhythm on each side.
+        // An empty array adds no stream, so the roadside can be filled one layer at a time.
+        private bool BuildRoadsideStreams()
         {
-            if (count == 1)
+            if (HasEmptySlot(_roadsideBlocks, nameof(_roadsideBlocks))
+                || HasEmptySlot(_buildings, nameof(_buildings))
+                || HasEmptySlot(_trees, nameof(_trees)))
             {
-                return 0;
+                return false;
             }
 
-            if (previous < 0)
+            if (_roadsideBlocks.Length > 0)
             {
-                return Random.Range(0, count);
+                if (_roadsideLength <= 0f)
+                {
+                    Debug.LogError($"{nameof(_roadsideLength)} must be positive on {gameObject.name}", this);
+                    return false;
+                }
+
+                var lengths = new float[_roadsideBlocks.Length];
+                System.Array.Fill(lengths, _roadsideLength);
+                _roadsideStreams.Add(new PieceStream(transform, _roadsideBlocks, lengths, new Vector3[_roadsideBlocks.Length],
+                    Quaternion.identity, 0, PREWARM_PER_ROADSIDE_BLOCK));
             }
 
-            int index = Random.Range(0, count - 1);
-            return index >= previous ? index + 1 : index;
+            if (_buildings.Length > 0 && !AddBuildingStreams())
+            {
+                return false;
+            }
+
+            if (_trees.Length > 0)
+            {
+                if (_treeSpacing <= 0f)
+                {
+                    Debug.LogError($"{nameof(_treeSpacing)} must be positive on {gameObject.name}", this);
+                    return false;
+                }
+
+                var lengths = new float[_trees.Length];
+                System.Array.Fill(lengths, _treeSpacing);
+                var leftOffsets = new Vector3[_trees.Length];
+                System.Array.Fill(leftOffsets, new Vector3(-_treeLineX, GROUND_Y, 0f));
+                var rightOffsets = new Vector3[_trees.Length];
+                System.Array.Fill(rightOffsets, new Vector3(_treeLineX, GROUND_Y, 0f));
+                _roadsideStreams.Add(new PieceStream(transform, _trees, lengths, leftOffsets, Quaternion.identity, 0, PREWARM_PER_TREE));
+                _roadsideStreams.Add(new PieceStream(transform, _trees, lengths, rightOffsets, Quaternion.identity, 0, PREWARM_PER_TREE));
+            }
+
+            return true;
+        }
+
+        // Building pivots are not centred, so each model is placed by its bounds: the front (max x) lands on the
+        // building line and the near end on the cursor. The right side is turned 180 degrees, which maps (x, z) to (-x, -z).
+        private bool AddBuildingStreams()
+        {
+            var lengths = new float[_buildings.Length];
+            var leftOffsets = new Vector3[_buildings.Length];
+            var rightOffsets = new Vector3[_buildings.Length];
+            for (int i = 0; i < _buildings.Length; i++)
+            {
+                Bounds bounds = GetModelBounds(_buildings[i]);
+                if (bounds.size.z <= 0f)
+                {
+                    // A zero length would make the spawn loop in Update never end.
+                    Debug.LogError($"Building '{_buildings[i].name}' has no mesh on {gameObject.name}", this);
+                    return false;
+                }
+
+                lengths[i] = bounds.size.z;
+                leftOffsets[i] = new Vector3(-(_buildingLineX + bounds.max.x), GROUND_Y, -bounds.min.z);
+                rightOffsets[i] = new Vector3(_buildingLineX + bounds.max.x, GROUND_Y, bounds.max.z);
+            }
+
+            // Buildings cast no shadows: theirs are large enough to darken the road and hide obstacles.
+            _roadsideStreams.Add(new PieceStream(transform, _buildings, lengths, leftOffsets, Quaternion.identity,
+                0, PREWARM_PER_BUILDING, disableShadowCasting: true));
+            _roadsideStreams.Add(new PieceStream(transform, _buildings, lengths, rightOffsets, Quaternion.Euler(0f, 180f, 0f),
+                0, PREWARM_PER_BUILDING, disableShadowCasting: true));
+            return true;
+        }
+
+        private bool HasEmptySlot(GameObject[] prefabs, string fieldName)
+        {
+            foreach (GameObject prefab in prefabs)
+            {
+                if (prefab == null)
+                {
+                    Debug.LogError($"{fieldName} has an empty slot on {gameObject.name}", this);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        // Bounds of all meshes in the model's root space. Pure transform math, so it works on the asset itself.
+        private static Bounds GetModelBounds(GameObject model)
+        {
+            MeshFilter[] filters = model.GetComponentsInChildren<MeshFilter>(true);
+            var bounds = new Bounds();
+            for (int i = 0; i < filters.Length; i++)
+            {
+                Matrix4x4 toModel = model.transform.worldToLocalMatrix * filters[i].transform.localToWorldMatrix;
+                Bounds mesh = filters[i].sharedMesh.bounds;
+                for (int corner = 0; corner < 8; corner++)
+                {
+                    Vector3 point = toModel.MultiplyPoint3x4(new Vector3(
+                        (corner & 1) == 0 ? mesh.min.x : mesh.max.x,
+                        (corner & 2) == 0 ? mesh.min.y : mesh.max.y,
+                        (corner & 4) == 0 ? mesh.min.z : mesh.max.z));
+                    // Starts from the first corner, so the model's pivot is not counted in.
+                    if (i == 0 && corner == 0)
+                    {
+                        bounds = new Bounds(point, Vector3.zero);
+                    }
+                    else
+                    {
+                        bounds.Encapsulate(point);
+                    }
+                }
+            }
+            return bounds;
         }
 
         // A strip of pieces laid end to end along z. Recycled pieces wait inactive in a per-prefab pool.
@@ -322,14 +427,23 @@ namespace ZooEscape.Gameplay
             private readonly Transform _parent;
             private readonly GameObject[] _prefabs;
             private readonly float[] _lengths;
+            // Where each prefab's pivot goes, relative to (0, 0, Cursor).
+            private readonly Vector3[] _offsets;
+            private readonly Quaternion _rotation;
+            private readonly bool _disableShadowCasting;
             private readonly List<GameObject>[] _pools;
             private readonly Queue<ActivePiece> _active = new Queue<ActivePiece>();
+            private int _previousRandomIndex = -1;
 
-            public PieceStream(Transform parent, GameObject[] prefabs, float[] lengths, int firstPrewarmIndex, int prewarmCount)
+            public PieceStream(Transform parent, GameObject[] prefabs, float[] lengths, Vector3[] offsets, Quaternion rotation,
+                int firstPrewarmIndex, int prewarmCount, bool disableShadowCasting = false)
             {
                 _parent = parent;
                 _prefabs = prefabs;
                 _lengths = lengths;
+                _offsets = offsets;
+                _rotation = rotation;
+                _disableShadowCasting = disableShadowCasting;
                 _pools = new List<GameObject>[prefabs.Length];
                 for (int i = 0; i < prefabs.Length; i++)
                 {
@@ -344,8 +458,14 @@ namespace ZooEscape.Gameplay
                 }
             }
 
-            public int PrefabCount => _prefabs.Length;
             public float Cursor { get; private set; }
+
+            // Uniform pick that never repeats the previous random pick.
+            public void PlaceRandom()
+            {
+                _previousRandomIndex = PickIndex(_prefabs.Length, _previousRandomIndex);
+                Place(_previousRandomIndex);
+            }
 
             public void Place(int prefabIndex)
             {
@@ -362,7 +482,7 @@ namespace ZooEscape.Gameplay
                 }
 
                 // Moved while inactive so the piece never shows up at its old position for a frame.
-                instance.transform.position = new Vector3(0f, 0f, Cursor);
+                instance.transform.SetPositionAndRotation(_offsets[prefabIndex] + new Vector3(0f, 0f, Cursor), _rotation);
                 instance.SetActive(true);
 
                 Cursor += _lengths[prefabIndex];
@@ -383,8 +503,32 @@ namespace ZooEscape.Gameplay
             private GameObject CreateInactive(int prefabIndex)
             {
                 GameObject instance = Object.Instantiate(_prefabs[prefabIndex], _parent);
+                if (_disableShadowCasting)
+                {
+                    foreach (Renderer pieceRenderer in instance.GetComponentsInChildren<Renderer>(true))
+                    {
+                        pieceRenderer.shadowCastingMode = ShadowCastingMode.Off;
+                    }
+                }
                 instance.SetActive(false);
                 return instance;
+            }
+
+            // -1 means there is no previous pick.
+            private static int PickIndex(int count, int previous)
+            {
+                if (count == 1)
+                {
+                    return 0;
+                }
+
+                if (previous < 0)
+                {
+                    return Random.Range(0, count);
+                }
+
+                int index = Random.Range(0, count - 1);
+                return index >= previous ? index + 1 : index;
             }
         }
     }

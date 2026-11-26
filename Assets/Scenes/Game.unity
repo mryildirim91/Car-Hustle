@@ -741,6 +741,7 @@ GameObject:
   - component: {fileID: 330585544}
   - component: {fileID: 330585547}
   - component: {fileID: 330585548}
+  - component: {fileID: 330585549}
   m_Layer: 0
   m_Name: Main Camera
   m_TagString: MainCamera
@@ -885,6 +886,15 @@ MonoBehaviour:
   _curveFlatDistance: 15
   _curveDropAt100m: 17
   _curveLeftShiftAt100m: 8
+--- !u!45 &330585549
+Skybox:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 330585543}
+  m_Enabled: 1
+  m_CustomSkybox: {fileID: 2100000, guid: 170c31b91636d4133b4af14757508e35, type: 2}
 --- !u!1 &410087039
 GameObject:
   m_ObjectHideFlags: 0
@@ -1740,10 +1750,38 @@ MonoBehaviour:
   - {fileID: 5128950787786853730, guid: 4426addb840bd4d38b10fb640c6b3b5b, type: 3}
   - {fileID: 2795348119221122663, guid: cc23f758633ca469184431d40134520f, type: 3}
   - {fileID: 7966594468068595241, guid: 892f326272ef44711aa67b6744fce72e, type: 3}
-  _roadsideBlocks: []
-  _spawnAheadDistance: 180
+  _roadsideBlocks:
+  - {fileID: 542937995174265666, guid: aab20da09e39e4d339f7931999d4a776, type: 3}
+  _buildings:
+  - {fileID: 100000, guid: f93e457da715e4a099679f602007dea3, type: 3}
+  - {fileID: 100004, guid: eaddedfee8e44441a9f5111474d8baf8, type: 3}
+  - {fileID: 100000, guid: ba78b08f3c1c441e7948d620d565b0eb, type: 3}
+  - {fileID: 100000, guid: 8b6a44f34a65c42dcb0c87b7c9fc089a, type: 3}
+  - {fileID: 100000, guid: 3c37755b85c734f92a85adc38d0e252a, type: 3}
+  - {fileID: 100000, guid: 0aaf9179aed9b4ee98bdd9dfd47177c3, type: 3}
+  - {fileID: 100000, guid: a1cf4aadedcd248668b0967575f56594, type: 3}
+  - {fileID: 100000, guid: 7a33637cfb173de498c22a60a0d3df4a, type: 3}
+  - {fileID: 100000, guid: 66ea89aaf8df44a42a437bf309325de4, type: 3}
+  - {fileID: 100000, guid: 5163751b560ee5345be58ab0867d39e8, type: 3}
+  - {fileID: 100000, guid: f9828ee4d69188946a4ca1d60e8e6e1d, type: 3}
+  - {fileID: 100000, guid: 8643f5dbacc76534c8ceaebeab4831c0, type: 3}
+  - {fileID: 100000, guid: 189e5070a3c034e6c8eb2a4ad6db3f20, type: 3}
+  - {fileID: 100000, guid: a100d3ace2a27453f810e772514c1423, type: 3}
+  - {fileID: 100000, guid: 8e521f02658324abbab69a55bd759586, type: 3}
+  - {fileID: 100000, guid: adbfb0ea6b00f4db69fc5b63bad03272, type: 3}
+  - {fileID: 100000, guid: fec3029f457f84b1399b050a4d1a5258, type: 3}
+  _trees:
+  - {fileID: 100000, guid: 42db457c5ec4849fba8bbd284363367e, type: 3}
+  - {fileID: 100002, guid: 4ab3920a2fa8040ef8961a6a59ad8b0c, type: 3}
+  - {fileID: 100004, guid: 20c0e5d644b9b45998aa3c8682bbb8ee, type: 3}
+  - {fileID: 100124, guid: 92fda9cc0407c4b06b0ed3086d6fbbd5, type: 3}
+  - {fileID: 100000, guid: d3dd6a2c40feb481189c95be589b3ee3, type: 3}
+  _spawnAheadDistance: 260
   _recycleBehindDistance: 25
   _roadsideLength: 24
+  _buildingLineX: 16
+  _treeLineX: 12
+  _treeSpacing: 12
   _reactionTime: 0.6
 --- !u!4 &1877828069
 Transform:
