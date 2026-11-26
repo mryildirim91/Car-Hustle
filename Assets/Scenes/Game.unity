@@ -886,7 +886,7 @@ MonoBehaviour:
   _curveFlatDistance: 7
   _curveDropAt100m: 9
   _curveLeftShiftAt100m: 3
-  _cullingPadding: 15
+  _cullingPadding: 3
 --- !u!45 &330585549
 Skybox:
   m_ObjectHideFlags: 0
