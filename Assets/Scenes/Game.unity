@@ -883,9 +883,10 @@ MonoBehaviour:
   _height: 8.5
   _distanceBehind: 8
   _lateralFollow: 0.7
-  _curveFlatDistance: 15
-  _curveDropAt100m: 17
-  _curveLeftShiftAt100m: 8
+  _curveFlatDistance: 7
+  _curveDropAt100m: 9
+  _curveLeftShiftAt100m: 3
+  _cullingPadding: 15
 --- !u!45 &330585549
 Skybox:
   m_ObjectHideFlags: 0
@@ -930,7 +931,7 @@ Light:
   m_InnerSpotAngle: 21.80208
   m_CookieSize2D: {x: 10, y: 10}
   m_Shadows:
-    m_Type: 2
+    m_Type: 0
     m_Resolution: -1
     m_CustomResolution: -1
     m_Strength: 1
@@ -1776,13 +1777,34 @@ MonoBehaviour:
   - {fileID: 100004, guid: 20c0e5d644b9b45998aa3c8682bbb8ee, type: 3}
   - {fileID: 100124, guid: 92fda9cc0407c4b06b0ed3086d6fbbd5, type: 3}
   - {fileID: 100000, guid: d3dd6a2c40feb481189c95be589b3ee3, type: 3}
-  _spawnAheadDistance: 260
+  _streetlight: {fileID: 100000, guid: 05754973f08aa44c18d60847e49e82d5, type: 3}
+  _streetlightProps:
+  - {fileID: 100000, guid: 57b476293586a4a9789db1d5b3ba75ed, type: 3}
+  - {fileID: 100000, guid: 1f0d7b7bb323f4dcaa03e79518e7efe1, type: 3}
+  - {fileID: 100000, guid: fcc04164f0fa84a43904b59a12f122be, type: 3}
+  - {fileID: 100000, guid: 7365c90ef26b145069f231786bbd16c3, type: 3}
+  - {fileID: 100000, guid: ea81913e4b5e94e209f564a969b35a33, type: 3}
+  - {fileID: 100000, guid: ce08de542d87143b988f151c70613f87, type: 3}
+  - {fileID: 100000, guid: cc9097cd4f11a4346aa946000c95e570, type: 3}
+  _treeProps:
+  - {fileID: 100000, guid: 708a0a8281af64061aa425d50ecc3b9e, type: 3}
+  - {fileID: 100000, guid: b19d8289bf325472ab561908031924d6, type: 3}
+  - {fileID: 100000, guid: d7ceddb9cb96c47c0bd3686331e3e12b, type: 3}
+  - {fileID: 100000, guid: f42227878907d4efaac33b6eae88746f, type: 3}
+  - {fileID: 100000, guid: 475e5b025a98a457fa17b2c6b69ba839, type: 3}
+  - {fileID: 100000, guid: 643e24b8115eb4096afc6fc54bdf3223, type: 3}
+  - {fileID: 100000, guid: e92675400e90a403a8173973d9898c13, type: 3}
+  _spawnAheadDistance: 300
+  _buildingSpawnAheadDistance: 500
   _recycleBehindDistance: 25
   _roadsideLength: 24
   _buildingLineX: 16
   _treeLineX: 12
-  _treeSpacing: 12
-  _reactionTime: 0.6
+  _treeSpacing: 25
+  _emptyTreeSlotChance: 0.2
+  _streetlightLineX: 9
+  _streetlightSpacing: 30
+  _reactionTime: 0.2
 --- !u!4 &1877828069
 Transform:
   m_ObjectHideFlags: 0

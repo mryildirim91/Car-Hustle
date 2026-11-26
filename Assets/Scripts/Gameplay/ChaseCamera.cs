@@ -2,6 +2,7 @@ using UnityEngine;
 
 namespace ZooEscape.Gameplay
 {
+    [RequireComponent(typeof(Camera))]
     public class ChaseCamera : MonoBehaviour
     {
         [SerializeField] private Transform _target;
@@ -17,11 +18,16 @@ namespace ZooEscape.Gameplay
         [SerializeField] private float _curveDropAt100m = 17f;
         [Tooltip("How far the road has swept left, in metres, 100 m ahead of the camera.")]
         [SerializeField] private float _curveLeftShiftAt100m = 8f;
+        [Tooltip("Extra field of view, in degrees, used only to decide what gets drawn. Raise it if pieces vanish at the screen edges. Higher values draw more objects.")]
+        [SerializeField, Range(0f, 40f)] private float _cullingPadding = 15f;
 
         private static readonly int CurvedWorldParamsId = Shader.PropertyToID("_CurvedWorldParams");
 
+        private Camera _camera;
+
         private void Awake()
         {
+            _camera = GetComponent<Camera>();
             if (_target == null)
             {
                 Debug.LogError($"{nameof(_target)} is not assigned on {gameObject.name}", this);
@@ -41,12 +47,18 @@ namespace ZooEscape.Gameplay
             Shader.SetGlobalVector(CurvedWorldParamsId, new Vector4(
                 transform.position.z, _curveFlatDistance,
                 _curveDropAt100m * bendScale, _curveLeftShiftAt100m * bendScale));
+
+            // Unity culls pieces where they stand on the flat road, but the bend draws them further left and lower.
+            // A wider view for culling keeps them drawn until their bent shape has left the screen.
+            _camera.cullingMatrix = Matrix4x4.Perspective(_camera.fieldOfView + _cullingPadding, _camera.aspect,
+                _camera.nearClipPlane, _camera.farClipPlane) * _camera.worldToCameraMatrix;
         }
 
         // Globals outlive Play mode; zero means flat, so the Scene view goes back to normal.
         private void OnDisable()
         {
             Shader.SetGlobalVector(CurvedWorldParamsId, Vector4.zero);
+            _camera.ResetCullingMatrix();
         }
     }
 }
