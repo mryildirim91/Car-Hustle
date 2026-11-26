@@ -25,7 +25,7 @@ namespace ZooEscape.Editor
         private static List<Vector2> _newUvs;
         private static List<int> _newTriangles;
 
-        [MenuItem("Tools/Zoo Escape/Subdivide Road Mesh")]
+        [MenuItem("Tools/Car Hustle/Subdivide Road Mesh")]
         private static void Run()
         {
             Mesh source = AssetDatabase.LoadAssetAtPath<Mesh>(SOURCE_PATH);

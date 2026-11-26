@@ -12,10 +12,10 @@ Unity extras (LINQ to GameObject/Transform, `OfComponent<T>`) come from the `com
 ```csharp
 using ZLinq;
 
-int alive = _animals.AsValueEnumerable().Count(a => a.IsAlive);
-var first = _animals.AsValueEnumerable().FirstOrDefault(a => a.IsEscaped);
+int active = _sections.AsValueEnumerable().Count(s => s.gameObject.activeSelf);
+var first = _sections.AsValueEnumerable().FirstOrDefault(s => !s.gameObject.activeSelf);
 
-foreach (var a in _animals.AsValueEnumerable().Where(a => a.IsAlive)) { ... }
+foreach (var section in _sections.AsValueEnumerable().Where(s => s.gameObject.activeSelf)) { ... }
 
 ValueEnumerable.Range(0, 10)            // instead of Enumerable.Range
 ```

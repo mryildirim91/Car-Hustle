@@ -1,99 +1,66 @@
-# Zoo Escape
+# Car Hustle
 
-**Game design document · Concept and first playable**
+**Game design document · Mobile endless driving game**
 
-Zoo Escape is a mobile endless runner about an escaped zoo animal that changes species mid-stride. An elephant charges down a three-lane city street with zookeepers running after it. A swipe up turns the elephant into a parrot that clears a toppled fruit stand. It touches down on four feet, then becomes a penguin to slide under a delivery gate. The player's goal is to keep the escape going, collect treasure along the way and unlock new animals across runs.
-
-## Design commitments
-
-The game uses a three-lane asphalt road, automatic forward movement, swipe controls and an on-foot chase. The road is generated continuously at runtime. In the distance, the street rounds away over the horizon and curves gently to the left. Running, clearing an obstacle and passing under one each have a distinct animal form. The visual style is low-poly cartoon comedy. Players start with a small selection of animals and earn more through play.
-
-The sections below give these commitments a playable first draft. The starter trio, midair dive, capture rules and unlock method are prototype proposals. Their final tuning depends on phone playtests.
+A lone getaway car speeds down a three-lane city street with a police cruiser in pursuit. A crate tumbles into view. The car hops over it, lands, then changes lanes to pass a delivery van. Ahead, a garage shutter leaves just enough room for the car to slip underneath if the player shrinks it. The goal is to drive as far as possible before the police catch up.
 
 ## A run
 
-1. Pick a ground animal, a bird and a sliding animal from the collection. On the first run, the starter trio is already selected.
-2. The zoo gate swings open. A keeper spots the escaping animal and gives chase on foot. Control begins as the animal reaches the asphalt.
-3. Read the next obstacle, pick a lane and decide whether to take an easy opening or follow a more valuable trail of collectibles. Forward speed builds as the escape continues.
-4. When a keeper catches the animal, show distance, personal best, treasure collected and progress toward the next animal. One tap starts another run with the same trio.
+1. Start in the center lane at normal size. The car accelerates automatically. Flashing lights and a short siren establish the pursuit as the player takes control.
+2. Read the traffic, pick a lane and time jumps or shrinking to keep moving. Trails of coins mark possible routes, with occasional gems on harder paths.
+3. On capture, show distance in meters, personal best and treasure collected. One tap starts a fresh pursuit at normal size.
 
-## Controls and transformations
+## Controls and clearance
 
-The proposed layout is portrait, with a camera behind and slightly above the animal. All four gestures work with one thumb anywhere in the play area.
+Play in portrait with one thumb. Each swipe triggers one action. The same car is visible throughout the run.
 
-| Gesture | Action | What the player should see |
+| Input | Action | What the player sees |
 | --- | --- | --- |
-| Swipe left or right | Move one lane in that direction, including while airborne or sliding. | The animal moves across the lane marking. At the road edge it stays in the outer lane. |
-| Swipe up from the ground | Become the selected bird and follow a short, predictable glide over a low obstacle. | Wings open on input. The bird descends automatically and becomes the selected ground animal on landing. |
-| Swipe down from the ground | Become the selected sliding animal for a short, fixed distance at the current speed. | Its whole body drops below the opening. The ground animal returns at the end of the slide. |
-| Swipe down during a glide | Dive early and enter a slide on touchdown. | The bird folds its wings, becomes the sliding animal at road level and carries its momentum under the next obstacle. |
+| Swipe left or right | Move one lane, up to the road edge. Steering remains available during a jump or while small. | The tires cross the lane marking and settle in the chosen lane. |
+| Swipe up while driving at normal size | Jump over a low obstacle on a short, predictable arc and land automatically. | The suspension compresses, all four wheels lift off the asphalt, then touch down. |
+| Swipe down on the ground at normal size | Uniformly shrink the car for a short stretch while maintaining forward speed. | The body and wheels become smaller together, with the tires still touching the road. |
 
-Each transformation takes effect on the swipe. A wing-flap, a belly skid and a heavy footfall mark the three transitions without taking the camera off the road. Animals in the same role share clearance and timing. A player who unlocks a zebra can still clear a gap they learned as an elephant. Size each model on screen so that close calls look fair.
+Keep the chase camera at its usual distance when the car shrinks so the change in scale is obvious. The collision volume should match the car the player sees throughout the maneuver. When the shrink distance expires, restore full size as soon as there is room above the car. In the first playable, teach the player to land before entering a low passage. Tune jump height, jump distance, shrink scale and shrink distance on a phone.
 
-## Obstacles and route choices
+## Street obstacles and route choices
 
-| Street obstacle | Intended response | Visual cue |
+| Obstacle | Intended response | Approach cue |
 | --- | --- | --- |
-| Parked delivery van | Change lanes. | A tall, solid rear panel fills the blocked lane. |
-| Toppled fruit stand | Fly over it or go around. | Its low outline leaves clear sky above the fruit. A rising arc of coins shows the glide. |
-| Partially lowered gate | Slide underneath or go around. | Daylight and a low row of coins are visible beneath the crossbar. |
+| Low crate or fallen barrier | Jump over it or change lanes. | A low silhouette with visible road beyond it. |
+| Another car or delivery van | Change lanes. | A tall, solid rear panel blocks the lane even when the player is small. |
+| Partially lowered garage shutter | Shrink and drive underneath, or change lanes. | The lower edge and a strip of daylight show the opening at road level. |
 
-**Example encounter.** The left lane is open. In the center lane, a fruit stand has tipped over just before a shop awning. A trail of coins rises over the fruit and drops toward a gem beneath the awning. The player can move left and escape safely, or stay in the center, glide over the stand and dive early to reach the gem. From the approach, both the awning opening and the safe lane must be visible.
+Introduce each obstacle separately. Later, place a shutter in the center lane with a gem visible beyond it and leave the adjacent lane open. The player can take the easy route or commit to shrinking. For a combined encounter, place a crate before the shutter and leave enough road to land and enter the opening at the current speed.
 
-Teach the stand and the low gate separately before placing them together.
+## Endless street and curved horizon
 
-## Endless street generation
+Build on the existing endless street. It assembles modular sections at runtime on a three-lane asphalt road, introduces encounters through opening sections and recycles pieces behind the camera. Use the existing traffic and market props to vary the city blocks. Reset obstacles and pickups when a section returns to play. Sections should stay visible until both cars have passed out of view of that stretch.
 
-The road has no finish line. For the prototype, use **procedural assembly of modular street sections**. Build a small library of sections from the project's asphalt, shopfronts, vehicles and market props. Author the lane layout and obstacle spacing within each section. During a run, code chooses which compatible section comes next, aligns its three lanes with the current road and places it beyond the visible horizon. Once a section is behind the keeper and out of view, recycle it and reset its collectibles for a future stretch.
+As forward speed builds, every join must leave at least one route reachable from the preceding encounter. Account for the time to recognize the obstacle, cross a lane, land a jump or clear a shutter. Verify the opening sections and the fastest combinations using the getaway car's actual dimensions.
 
-For example, the generator can follow the fruit stand with an open block early in a run. Later it can select the version with the awning and gem. Each join must preserve at least one route the player can reach from the previous encounter at the current speed. Allow time to land or finish a slide before the next required gesture. Vary the shopfronts and roadside props independently so a familiar obstacle can appear on a different-looking block.
+Keep the road level beneath the tires. In the distance the asphalt rolls over a gentle crest, as if the city sits on a large sphere, and the lane markings sweep slightly left. Apply the same visible bend to the road, buildings, vehicles, obstacles and collectibles. Keep movement and collisions on the straight, flat gameplay road, with a level camera and upright HUD. At top speed, the crest should reveal the difference between a jumpable crate and a lane-blocking car in time to act.
 
-## The on-foot chase
+## Police pursuit and capture
 
-Several zookeepers can appear at the zoo gate. One lead keeper gives the player a consistent person to recognize during the run. The proposed chase has two distances:
+The pursuer drives a full-size police cruiser. Its roof lights and siren identify it even when only part of its hood appears at the bottom of the screen. Keep all three lanes readable when the cruiser closes in.
 
-- **Clear lead.** The animal has room to recover. A glancing collision, such as clipping the side of a van during a late lane change, causes a stumble and brings the keeper within reach.
-- **Keeper within reach.** Footsteps grow louder and the keeper's cap and reaching hand enter the lower edge of the screen. A second stumble here ends the run. A clean stretch of running opens the gap again.
+**Proposed capture rules.** Clipping the side of traffic costs the player their lead. With the cruiser close behind, a second scrape lets it catch up. A clean stretch opens the gap again. A direct hit stops the getaway car and brings the pursuit to an end from either distance. Tune the recovery distance and make the change in pursuit distance visible with the sound muted.
 
-A direct hit against a solid obstacle stops the animal and lets the keeper catch up from either distance. At capture, the keeper skids to a halt and the animal glances back at them. Keep the beat short enough that a player trying to beat a personal best can restart immediately.
+## Rewards and presentation
 
-## Rewards and animal collection
+Distance in meters is the score. Coins trace routes and gems reward optional risks. As a progression proposal, collected treasure could unlock a paint color for the same car. The jump, steering and shrink actions are available from the first run.
 
-Distance in meters is the score. Coins are the common collectible and help players read routes. Gems mark occasional harder paths. For the first playable, coins and gems add to the same persistent unlock total, with a gem worth several coins. The results screen shows how much closer that run brought the player to the next species, even after a short escape.
-
-| Role | Proposed starter | Example unlock | Personality in motion |
-| --- | --- | --- | --- |
-| Ground runner | Elephant | Zebra | A heavy, bouncing stride gives way to a quick hoofbeat. |
-| Gliding bird | Parrot | Eagle | Fast, colorful wingbeats give way to a broad wing silhouette. |
-| Sliding animal | Penguin | Snake | A belly-first skid gives way to a low slither. |
-
-The player can perform every core move from the first run. Each unlock changes one role in the trio, so a player can keep a favorite elephant while trying a new bird. Test one unlock before setting prices or designing a larger collection.
-
-## Art, camera and sound
-
-Use **Quirky Series – Animals Mega Pack Vol 1** for the animals and **Toon City** for the asphalt street, buildings and parked vehicles. The project already contains elephant, parrot and penguin models and animation files, city models and food props. Use pieces from **Low-Poly Mega Pack** to dress one market street. A few bananas spilling from a stand can explain an obstacle at a glance. Keep loose fruit at the base of the stand so it reads as part of the same obstacle.
-
-Frame the road so all three lanes and the next obstacle remain visible behind the elephant and around the parrot's wings. Keep shopfronts quieter in color than the animals, collectibles and obstacle edges. Give the lead keeper a recognizable cap and uniform. A quick backward glance at the gate lets players see the animal's expression before the chase camera settles behind it.
-
-### Curved-world view
-
-From the portrait chase camera, the asphalt under the animal looks level. Farther ahead, the tops of distant vehicles appear over a gentle crest before their wheels come into view, as if the animal were running on the surface of a large sphere. For the slight left lean, start with the distant lane markings and curbs sweeping toward a vanishing point just left of center. Keep the camera level and the HUD upright.
-
-One Unity approach to prototype is a camera-relative world-bending shader. Keep lane positions, movement, gravity and collisions on a flat road. Beyond the player's immediate area, progressively offset rendered geometry downward and slightly left with distance. Apply the same bend to the asphalt, lane markings, buildings, obstacles and pickups so that a coin trail still leads through the opening it marks. Tune the downward and sideways bends independently on a phone. At the highest playable speed, the player must see the opening and a reachable lane in time to act.
-
-Use distinct sounds for coins, transformations and approaching footsteps. Pair each important sound with a visible cue so a muted phone still communicates the keeper's distance, the animal's form and the route ahead.
+Use a playful low-poly cartoon style, with a distinct paint color for the getaway car, a roof light bar for the police cruiser and quieter colors for ordinary traffic. Toon City provides the street setting. Frame the car from slightly above and behind so the player can see the next obstacle over its roof. Use a suspension bounce and landing sound for the jump, a quick change in engine pitch for shrinking, and lights paired with the siren for pursuit pressure.
 
 ## First playable and playtest
 
-Build one endlessly generated market street with the curved-world view, the starter trio, a running keeper, all three obstacle types and one optional glide-to-slide shortcut. Include capture, immediate retry, a personal best and one unlock that survives a restart. Use a simple stand-in for the keeper until the chase reads clearly at phone size.
+The target is one playable getaway car on the existing endless street, a pursuing cruiser, three obstacle types, collectible routes, capture and immediate retry.
 
-| Playtest question | What to observe |
+| Playtest question | Evidence to look for |
 | --- | --- |
-| Can a new player read the road? | After meeting each obstacle once, can they choose an appropriate gesture on its next appearance? |
-| Does the street feel continuous? | Follow several recycled sections at speed. Check that lane markings meet, newly placed blocks stay out of sight and there is a playable route across each join. |
-| Does the curved view preserve reaction time? | From each lane, check that the crest and leftward bend are visible and that the player can distinguish a low barrier from an overhead gate before committing to a swipe. |
-| Does transforming change a decision? | After seeing the center-lane gem from the safe lane, does the player voluntarily attempt the glide and early dive on a later run? |
-| Does capture feel fair? | Can the player identify what they hit and whether the keeper was within reach, including with sound muted? |
-| Does the collection reward another run? | After unlocking the zebra, can the player equip it, recognize it in motion and complete a familiar route with the same timing? |
-
-Tune glide length, slide distance, obstacle spacing and the keeper's recovery distance against these observations before adding more streets or species.
+| Can players read the three obstacle types? | After one introduction to each, they can tell when to jump, change lane or shrink before the obstacle reaches the car. |
+| Does shrinking feel fair? | The tires stay grounded, the small car clears a visible gap, and full size returns cleanly beyond the shutter. |
+| Is shrinking worth choosing? | With the neighboring lane open, players sometimes take the low passage for the gem. |
+| Does the road hold up at speed? | Across several recycled sections, joins line up, props appear beyond the crest, and a reachable route remains visible. |
+| Does the pursuit read without audio? | Players recognize when the cruiser gains ground and understand what caused a capture. |
+| Does retry reset the run? | After a crash the car starts again at normal size in the center lane, with the initial police gap and a fresh distance counter. |

@@ -1,17 +1,16 @@
 ---
 name: unity-feature
-description: Workflow for writing or changing game C# in Zoo Escape — gameplay mechanics, player, animals, UI controllers, Init(args) services. Use for any request that adds or modifies a MonoBehaviour, ScriptableObject, service or other runtime script under Assets/.
+description: Workflow for writing or changing game C# in Car Hustle — gameplay mechanics, player car, police pursuit, UI controllers, Init(args) services. Use for any request that adds or modifies a MonoBehaviour, ScriptableObject, service or other runtime script under Assets/.
 ---
 
-# Writing game code in Zoo Escape
+# Writing game code in Car Hustle
 
 `unity_coding_conventions.md` is the rulebook; this is the order of work. Simplest version first, always.
 
 1. **Understand the ask.** If two readings exist, take the simpler one or ask. Do exactly what was asked —
    nothing extra. If the change touches **4+ files or restructures a system**, write a short plan
    (what changes, why) and get a yes before coding.
-   - Find the matching `GDD.md` section and build what it describes. The starter trio, midair dive, capture
-     rules and unlock method are **prototype proposals**: ask before locking one in. If the request contradicts
+   - Find the matching `GDD.md` section and build what it describes. The capture rules and cosmetic progression are **prototype proposals**: ask before locking one in. If the request contradicts
      the GDD, point out the conflict instead of picking silently.
 
 2. **Place it.** `Assets/Scripts/Gameplay|UI|Services|Core` (Core stays small). Prefer adding to an
@@ -32,8 +31,8 @@ description: Workflow for writing or changing game C# in Zoo Escape — gameplay
    - Async: `UniTask` + `this.GetCancellationTokenOnDestroy()`, `...Async` suffix, `.Forget()` for fire-and-forget.
    - Tweens: PrimeTween. Input: Input System. Hot paths: no allocations, cached components, ZLinq or plain loops.
    - Comments say *why*, not *what*. No XML doc comments, no tests unless asked.
-   - **Tuning values are inspector fields.** The GDD expects these to be tuned on a phone: glide length,
-     slide distance, forward speed and its ramp, obstacle spacing, keeper recovery distance, coin/gem value
+   - **Tuning values are inspector fields.** The GDD expects these to be tuned on a phone: jump height and distance,
+     shrink scale and distance, forward speed and its ramp, obstacle spacing, police pursuit recovery distance, coin/gem value
      and unlock price. Make them `[SerializeField] private` fields on the component that uses them,
      never `const` or magic numbers.
    - **The curved world is render-only.** Lanes, movement, gravity, collisions, spawning and recycling all
@@ -58,9 +57,9 @@ description: Workflow for writing or changing game C# in Zoo Escape — gameplay
      contains real rules logic, suggest specific EditMode tests here by name and what they check, and don't
      write them unless the user says so. Rules logic in this game includes:
      - lane changes, which stay in the outer lane at the road edge;
-     - chase states: a stumble with a clear lead brings the keeper within reach, a second stumble or a direct
+     - chase states: under the proposed rules, a scrape brings the cruiser close, a second scrape at close range or a direct
        hit means capture, and a clean stretch restores the lead;
-     - section joins, which must leave a reachable route and time to land or finish a slide;
+     - section joins, which must leave a reachable route and time to land or clear a low passage at reduced size;
      - distance score and personal best;
      - unlock totals, where a gem is worth N coins;
      - save/load.

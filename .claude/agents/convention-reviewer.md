@@ -1,6 +1,6 @@
 ---
 name: convention-reviewer
-description: Reviews uncommitted C# changes in Zoo Escape against unity_coding_conventions.md and GDD.md — over-engineering, hot-path performance, error handling, naming, GDD consistency. Read-only; returns findings. Use after writing a feature that spans 2+ files or ~100+ lines, or when the user asks for a convention review.
+description: Reviews uncommitted C# changes in Car Hustle against unity_coding_conventions.md and GDD.md — over-engineering, hot-path performance, error handling, naming, GDD consistency. Read-only; returns findings. Use after writing a feature that spans 2+ files or ~100+ lines, or when the user asks for a convention review.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---
@@ -32,9 +32,9 @@ singletons, public fields, non-underscore serialized fields. Don't repeat those;
 6. **Scope creep.** Changes unrelated to the stated task (drive-by refactors).
 7. **GDD consistency** (read the `GDD.md` sections the diff touches). Flag:
    - gameplay code that accounts for the curved-world bend (it must be render-only, on a flat road);
-   - GDD tuning values hardcoded as consts or magic numbers instead of serialized fields (glide/slide length,
-     speed, spacing, keeper distance, coin/gem value);
-   - behavior that contradicts the GDD, e.g. lane changes blocked while gliding or sliding.
+   - GDD tuning values hardcoded as consts or magic numbers instead of serialized fields (jump distance, shrink scale and duration,
+     speed, spacing, police pursuit distance, coin/gem value);
+   - behavior that contradicts the GDD, e.g. lane changes blocked while airborne or shrunk.
 
 ## Output
 A ranked list, most important first, max ~15 items:

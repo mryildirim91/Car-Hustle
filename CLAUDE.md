@@ -1,10 +1,10 @@
-# Zoo Escape
+# Car Hustle
 
-Unity game project: a mobile endless runner where an escaped zoo animal changes species mid-run (ground animal, glide bird, sliding animal) while zookeepers chase it down a three-lane street.
+Car Hustle is a mobile endless driving game. One getaway car evades a police cruiser on the existing three-lane city street. The car jumps low obstacles, changes lanes to dodge traffic and temporarily shrinks to fit under low clearances.
 
 ## Game Design
 
-The game design document is @GDD.md. Read it before designing or implementing any gameplay feature (controls, transformations, obstacles, street generation, chase, rewards, camera, curved-world view), and keep implementations consistent with it. Where the GDD marks something as a prototype proposal, treat it as tunable and ask before locking it in.
+The game design document is @GDD.md. Read it before designing or implementing any gameplay feature (controls, jumping and shrinking, obstacles, street generation, chase, rewards, camera, curved-world view), and keep implementations consistent with it. Where the GDD marks something as a prototype proposal, treat it as tunable and ask before locking it in.
 
 ## Coding Conventions
 

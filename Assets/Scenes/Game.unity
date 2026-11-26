@@ -1802,7 +1802,7 @@ MonoBehaviour:
   _treeLineX: 12
   _treeSpacing: 25
   _emptyTreeSlotChance: 0.2
-  _streetlightLineX: 9
+  _streetlightLineX: 8.7
   _streetlightSpacing: 30
   _reactionTime: 0.2
 --- !u!4 &1877828069
