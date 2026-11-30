@@ -45,12 +45,8 @@ namespace CarHustle.Gameplay
         [SerializeField] private LayerMask _obstacleLayers;
 
         [Header("Effects")]
-        [Tooltip("Scale added to the car as it takes off.")]
-        [SerializeField] private Vector3 _takeoffStretch = new Vector3(-0.06f, 0.12f, -0.06f);
-        [Tooltip("Scale added to the car as it lands.")]
-        [SerializeField] private Vector3 _landingSquash = new Vector3(0.1f, -0.18f, 0.1f);
-        [SerializeField] private float _squashDuration = 0.25f;
-        [SerializeField] private float _squashFrequency = 2f;
+        [Tooltip("Poses of the car's looks for each move. None of them change the car's box.")]
+        [SerializeField] private CarVisuals _visuals = new CarVisuals();
         [Tooltip("The camera shakes by rotating, because the chase camera rewrites its position every frame.")]
         [SerializeField] private Transform _cameraTransform;
         [Tooltip("Degrees.")]
@@ -64,14 +60,13 @@ namespace CarHustle.Gameplay
         [SerializeField] private TMP_Text _retryLabel;
 
         [Header("Car")]
-        [Tooltip("The box on the car model's root, a child of this object. The root is scaled to shrink, so its pivot must be at tyre height.")]
+        [Tooltip("The box on the car model's root, a child of this object. The root is scaled to shrink, so its pivot must be at tyre height. Its body mesh and 'Wheel' children are moved under pose objects when the game starts.")]
         [SerializeField] private BoxCollider _carCollider;
 
         private RunState _state = RunState.Driving;
         private int _laneIndex = CENTER_LANE_INDEX;
         private Tween _laneTween;
         private Tween _scaleTween;
-        private Tween _squashTween;
         private Vector2 _touchStartPosition;
         // Starts true so a finger still down after a retry reload can't fire a swipe; only a new press arms it.
         private bool _swipeHandled = true;
@@ -129,9 +124,21 @@ namespace CarHustle.Gameplay
                 return;
             }
 
+            if (!_visuals.TryBuild(_carCollider))
+            {
+                Debug.LogError($"{nameof(_carCollider)} has no mesh to draw on {gameObject.name}", this);
+                enabled = false;
+                return;
+            }
+
             _startZ = transform.position.z;
             _fullScale = _carCollider.transform.localScale;
             _fullWorldScale = _carCollider.transform.lossyScale;
+        }
+
+        private void OnDisable()
+        {
+            _visuals.ResetPose();
         }
 
         private void Update()
@@ -150,6 +157,12 @@ namespace CarHustle.Gameplay
 
             UpdateMove(speed);
             UpdateMoveInput();
+        }
+
+        // After Update, where PrimeTween and the jump have finished writing this frame's pose.
+        private void LateUpdate()
+        {
+            _visuals.Apply(transform.position.y);
         }
 
         // Linear ramp by distance run. Jumping and shrinking are distance-based, so they keep their length and get shorter in time.
@@ -259,7 +272,7 @@ namespace CarHustle.Gameplay
 
             _state = RunState.Jumping;
             _moveStartZ = transform.position.z;
-            Squash(_takeoffStretch);
+            _visuals.PlayTakeoff();
         }
 
         private void TryShrink()
@@ -272,6 +285,7 @@ namespace CarHustle.Gameplay
             _state = RunState.Shrunk;
             _moveStartZ = transform.position.z;
             ResizeCar(_fullScale * _shrinkScale);
+            _visuals.PlayShrink(_resizeDuration);
         }
 
         // Moves are measured in distance, not time, so they play out the same at any frame rate.
@@ -287,11 +301,12 @@ namespace CarHustle.Gameplay
                     {
                         SetHeight(0f);
                         _state = RunState.Driving;
-                        Squash(_landingSquash);
+                        _visuals.PlayLanding();
                     }
                     else
                     {
                         SetHeight(GetJumpHeight(jumpProgress, _jumpHeight));
+                        _visuals.SetJumpProgress(jumpProgress);
                     }
                     break;
 
@@ -301,6 +316,7 @@ namespace CarHustle.Gameplay
                     {
                         _state = RunState.Driving;
                         ResizeCar(_fullScale);
+                        _visuals.PlayRegrow(_resizeDuration);
                     }
                     break;
             }
@@ -318,16 +334,6 @@ namespace CarHustle.Gameplay
         {
             _scaleTween.Stop();
             _scaleTween = Tween.Scale(_carCollider.transform, scale, _resizeDuration);
-        }
-
-        // Punches this unscaled root: the shrink tween owns the car's own scale, and this pivot is at tyre height,
-        // so the tyres stay on the road and the collider squashes with the body.
-        private void Squash(Vector3 strength)
-        {
-            _squashTween.Stop();
-            // A punch returns to the scale it started from, so it must never start half squashed.
-            transform.localScale = Vector3.one;
-            _squashTween = Tween.PunchScale(transform, strength, _squashDuration, _squashFrequency);
         }
 
         // The car is still small here, so the box is built from the cached full scale instead of collider.bounds.
@@ -364,6 +370,7 @@ namespace CarHustle.Gameplay
             _laneIndex = targetLane;
             _laneTween.Stop();
             _laneTween = Tween.PositionX(transform, (_laneIndex - CENTER_LANE_INDEX) * _laneWidth, _laneChangeDuration, Ease.OutQuad);
+            _visuals.PlayLaneChange(direction, _laneChangeDuration);
         }
 
         private void EndRun()
@@ -372,7 +379,7 @@ namespace CarHustle.Gameplay
             _endTime = Time.time;
             _laneTween.Stop();
             _scaleTween.Stop();
-            _squashTween.Stop();
+            _visuals.ResetPose();
 
             _retryLabel.text = "Crashed! Tap to retry";
             _retryPrompt.SetActive(true);
