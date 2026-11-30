@@ -30,12 +30,5 @@ namespace CarHustle.Tests.Editor
         {
             Assert.AreEqual(expected, StreetGenerator.GetLanesToCross(new[] { left, center, right }));
         }
-
-        [Test]
-        public void GetGestureGap_IsLongestMovePlusReactionDistance()
-        {
-            // The jump (14 m) is the longer of jump and shrink (12 m).
-            Assert.AreEqual(23.6f, StreetGenerator.GetGestureGap(14f, SPEED, REACTION_TIME), 0.001f);
-        }
     }
 }

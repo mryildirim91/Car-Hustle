@@ -155,18 +155,14 @@ MonoBehaviour:
   _laneWidth: 4
   _laneChangeDuration: 0.2
   _swipeThreshold: 0.06
-  _jumpDistance: 14
-  _jumpHeight: 2
-  _shrinkDistance: 12
-  _shrinkScale: 0.6
-  _resizeDuration: 0.15
-  _obstacleLayers:
-    serializedVersion: 2
-    m_Bits: 512
-  _takeoffStretch: {x: -0.06, y: 0.12, z: -0.06}
-  _landingSquash: {x: 0.1, y: -0.18, z: 0.1}
-  _squashDuration: 0.25
-  _squashFrequency: 2
+  _visuals:
+    _steerAngle: 6
+    _steerInDuration: 0.05
+    _steerPivotForward: 0.8
+    _leanAngle: 3
+    _leanInDuration: 0.08
+    _leanRebound: 1
+    _reboundDuration: 0.1
   _cameraTransform: {fileID: 330585546}
   _crashShakeStrength: {x: 2, y: 2, z: 1}
   _crashShakeDuration: 0.35

@@ -1,10 +1,15 @@
 # Car Hustle
 
-Car Hustle is a mobile endless driving game. One getaway car evades a police cruiser on the existing three-lane city street. The car jumps low obstacles, changes lanes to dodge traffic and temporarily shrinks to fit under low clearances.
+Car Hustle is a mobile endless driving game. One getaway car evades a police cruiser on the existing three-lane city street. The car changes lanes to dodge traffic; that is its only way past an obstacle.
 
 ## Game Design
 
-The game design document is @GDD.md. Read it before designing or implementing any gameplay feature (controls, jumping and shrinking, obstacles, street generation, chase, rewards, camera, curved-world view), and keep implementations consistent with it. Where the GDD marks something as a prototype proposal, treat it as tunable and ask before locking it in.
+The game design document is @GDD.md. Read it before designing or implementing any gameplay feature (controls, obstacles, street generation, chase, rewards, camera, curved-world view), and keep implementations consistent with it. Where the GDD marks something as a prototype proposal, treat it as tunable and ask before locking it in.
+
+## Street content (`Assets/Prefabs/Street/`)
+
+- `Obstacle_*`: one traffic vehicle each, with a trigger box fitted to its mesh, on the `Obstacle` layer.
+- `Section_*` (except the opening): named for the lanes each row blocks, in driving order (L left, C center, R right). `Section_LC_CR` blocks left and center, then center and right. Rename a section when its layout changes.
 
 ## Coding Conventions
 

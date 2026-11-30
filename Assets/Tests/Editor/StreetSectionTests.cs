@@ -44,7 +44,7 @@ namespace CarHustle.Tests.Editor
         [TestCase(-4f, false, true, true)]
         [TestCase(0f, true, false, true)]
         [TestCase(4f, true, true, false)]
-        public void Stand_BlocksOnlyItsOwnLane(float x, bool leftOpen, bool centerOpen, bool rightOpen)
+        public void SingleBox_BlocksOnlyItsOwnLane(float x, bool leftOpen, bool centerOpen, bool rightOpen)
         {
             AddBox(x, 12f, new Vector3(3f, 1f, 1f));
 
@@ -57,7 +57,7 @@ namespace CarHustle.Tests.Editor
         }
 
         [Test]
-        public void StandWall_LeavesNoOpenLane()
+        public void BoxInEveryLane_LeavesNoOpenLane()
         {
             AddBox(-4f, 12f, new Vector3(3f, 1f, 1f));
             AddBox(0f, 12f, new Vector3(3f, 1f, 1f));
@@ -67,20 +67,18 @@ namespace CarHustle.Tests.Editor
         }
 
         [Test]
-        public void Gate_PolesDoNotBlockTheSideLanes()
+        public void BoxBetweenTwoLanes_BlocksNeither()
         {
-            AddBox(0f, 12f, new Vector3(3.8f, 1.2f, 0.5f));
-            AddBox(-1.9f, 12f, new Vector3(0.24f, 3.5f, 0.24f));
-            AddBox(1.9f, 12f, new Vector3(0.24f, 3.5f, 0.24f));
+            AddBox(2f, 12f, new Vector3(0.5f, 1f, 0.5f));
 
-            Assert.AreEqual(new[] { true, false, true }, GetRows()[0].LaneOpen);
+            Assert.AreEqual(new[] { true, true, true }, GetRows()[0].LaneOpen);
         }
 
         [Test]
         public void OverlappingZ_MergesIntoOneRow()
         {
             AddBox(4f, 12f, new Vector3(3.09f, 2.68f, 5.44f));
-            AddBox(0f, 12f, new Vector3(3.8f, 1.2f, 0.5f));
+            AddBox(0f, 12f, new Vector3(2.46f, 1.93f, 4f));
 
             List<StreetSection.Row> rows = GetRows();
 

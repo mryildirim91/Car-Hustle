@@ -32,9 +32,9 @@ singletons, public fields, non-underscore serialized fields. Don't repeat those;
 6. **Scope creep.** Changes unrelated to the stated task (drive-by refactors).
 7. **GDD consistency** (read the `GDD.md` sections the diff touches). Flag:
    - gameplay code that accounts for the curved-world bend (it must be render-only, on a flat road);
-   - GDD tuning values hardcoded as consts or magic numbers instead of serialized fields (jump distance, shrink scale and duration,
-     speed, spacing, police pursuit distance, coin/gem value);
-   - behavior that contradicts the GDD, e.g. lane changes blocked while airborne or shrunk.
+   - GDD tuning values hardcoded as consts or magic numbers instead of serialized fields (lane change duration, swipe
+     distance, speed, spacing, police pursuit distance, coin/gem value);
+   - behavior that contradicts the GDD, e.g. an obstacle row that blocks all three lanes.
 
 ## Output
 A ranked list, most important first, max ~15 items:

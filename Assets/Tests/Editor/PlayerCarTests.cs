@@ -17,16 +17,6 @@ namespace CarHustle.Tests.Editor
             Assert.AreEqual(expectedLane, PlayerCar.GetTargetLane(currentLane, direction));
         }
 
-        [TestCase(0f, 0f)]
-        [TestCase(0.5f, 2f)]
-        [TestCase(1f, 0f)]
-        [TestCase(0.25f, 1.5f)]
-        [TestCase(0.75f, 1.5f)]
-        public void GetJumpHeight_IsAParabolaThatPeaksAtMidpoint(float progress, float expectedHeight)
-        {
-            Assert.AreEqual(expectedHeight, GetJumpHeight(progress, 2f), 0.0001f);
-        }
-
         [TestCase(0f, 10f)]
         [TestCase(750f, 13f)]
         [TestCase(1500f, 16f)]
@@ -41,15 +31,6 @@ namespace CarHustle.Tests.Editor
         public void GetForwardSpeed_WithNoRamp_UsesMaxSpeed()
         {
             Assert.AreEqual(16f, GetForwardSpeed(0f, 10f, 16f, 0f), 0.0001f);
-        }
-
-        [TestCase(RunState.Driving, true)]
-        [TestCase(RunState.Jumping, false)]
-        [TestCase(RunState.Shrunk, false)]
-        [TestCase(RunState.Ended, false)]
-        public void CanStartMove_OnlyFromNormalDriving(RunState state, bool expected)
-        {
-            Assert.AreEqual(expected, CanStartMove(state));
         }
     }
 }

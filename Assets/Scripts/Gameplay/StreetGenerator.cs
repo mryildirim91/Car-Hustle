@@ -190,12 +190,6 @@ namespace CarHustle.Gameplay
             return carLength + speed * (reactionTime + lanesToCross * laneChangeDuration);
         }
 
-        // Forced gesture (no open lane): measured front to front, because the previous row's latest legal move must be over in time.
-        public static float GetGestureGap(float moveDistance, float speed, float reactionTime)
-        {
-            return moveDistance + speed * reactionTime;
-        }
-
         // From the worst starting lane, how many lanes it takes to reach the nearest open one.
         public static int GetLanesToCross(bool[] laneOpen)
         {
@@ -218,18 +212,10 @@ namespace CarHustle.Gameplay
         // nextOffsetZ places the next row's section relative to the previous row's section.
         private bool IsJoinSafe(StreetSection.Row previous, StreetSection.Row next, float nextOffsetZ)
         {
-            float speed = _runner.MaxForwardSpeed;
-            float nextEntryZ = nextOffsetZ + next.EntryZ;
-
-            if (System.Array.IndexOf(next.LaneOpen, true) >= 0)
-            {
-                float gap = nextEntryZ - previous.ExitZ;
-                float needed = GetSidestepGap(_runner.CarLength, speed, _reactionTime, _runner.LaneChangeDuration, GetLanesToCross(next.LaneOpen));
-                return gap >= needed;
-            }
-
-            float moveDistance = Mathf.Max(_runner.JumpDistance, _runner.ShrinkDistance);
-            return nextEntryZ - previous.EntryZ >= GetGestureGap(moveDistance, speed, _reactionTime);
+            float gap = nextOffsetZ + next.EntryZ - previous.ExitZ;
+            float needed = GetSidestepGap(_runner.CarLength, _runner.MaxForwardSpeed, _reactionTime,
+                _runner.LaneChangeDuration, GetLanesToCross(next.LaneOpen));
+            return gap >= needed;
         }
 
         // Checks every section on its own, then every pair, at max speed. Each problem is logged once, at start-up.
@@ -248,9 +234,15 @@ namespace CarHustle.Gameplay
                     continue;
                 }
 
-                for (int row = 1; row < rows[i].Count; row++)
+                for (int row = 0; row < rows[i].Count; row++)
                 {
-                    if (!IsJoinSafe(rows[i][row - 1], rows[i][row], 0f))
+                    // Changing lane is the only way past, so a full-width row would be a certain crash.
+                    if (System.Array.IndexOf(rows[i][row].LaneOpen, true) < 0)
+                    {
+                        Debug.LogError($"Section '{sections[i].name}': row {row} blocks every lane.", this);
+                        valid = false;
+                    }
+                    else if (row > 0 && !IsJoinSafe(rows[i][row - 1], rows[i][row], 0f))
                     {
                         Debug.LogError($"Section '{sections[i].name}': row {row} follows row {row - 1} too closely for max speed.", this);
                         valid = false;

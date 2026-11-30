@@ -31,8 +31,8 @@ description: Workflow for writing or changing game C# in Car Hustle — gameplay
    - Async: `UniTask` + `this.GetCancellationTokenOnDestroy()`, `...Async` suffix, `.Forget()` for fire-and-forget.
    - Tweens: PrimeTween. Input: Input System. Hot paths: no allocations, cached components, ZLinq or plain loops.
    - Comments say *why*, not *what*. No XML doc comments, no tests unless asked.
-   - **Tuning values are inspector fields.** The GDD expects these to be tuned on a phone: jump height and distance,
-     shrink scale and distance, forward speed and its ramp, obstacle spacing, police pursuit recovery distance, coin/gem value
+   - **Tuning values are inspector fields.** The GDD expects these to be tuned on a phone: lane change duration and swipe
+     distance, forward speed and its ramp, obstacle spacing, police pursuit recovery distance, coin/gem value
      and unlock price. Make them `[SerializeField] private` fields on the component that uses them,
      never `const` or magic numbers.
    - **The curved world is render-only.** Lanes, movement, gravity, collisions, spawning and recycling all
@@ -59,7 +59,7 @@ description: Workflow for writing or changing game C# in Car Hustle — gameplay
      - lane changes, which stay in the outer lane at the road edge;
      - chase states: under the proposed rules, a scrape brings the cruiser close, a second scrape at close range or a direct
        hit means capture, and a clean stretch restores the lead;
-     - section joins, which must leave a reachable route and time to land or clear a low passage at reduced size;
+     - section joins, which must leave a reachable route with time to change lanes, and never block all three;
      - distance score and personal best;
      - unlock totals, where a gem is worth N coins;
      - save/load.
