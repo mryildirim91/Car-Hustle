@@ -59,7 +59,7 @@ description: Workflow for writing or changing game C# in Car Hustle — gameplay
      - lane changes, which stay in the outer lane at the road edge;
      - chase states: under the proposed rules, a scrape brings the cruiser close, a second scrape at close range or a direct
        hit means capture, and a clean stretch restores the lead;
-     - section joins, which must leave a reachable route with time to change lanes, and never block all three;
+     - traffic encounters, which must leave a reachable route with time to change lanes, and never block all three;
      - distance score and personal best;
      - unlock totals, where a gem is worth N coins;
      - save/load.

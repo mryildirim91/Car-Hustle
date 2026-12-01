@@ -10,7 +10,7 @@ The game design document is @GDD.md. Read it before designing or implementing an
 
 Road, scenery and traffic are generated independently: `StreetGenerator` lays the road and roadside, and `TrafficGenerator` spawns the vehicles that `TrafficPlanner` plans.
 
-- `Obstacle_*`: one traffic vehicle each, nose toward +z, with a trigger box fitted to its mesh, on the `Obstacle` layer. A vehicle centred in a lane must block only that lane.
+- `Obstacle_*`: one traffic vehicle each, nose toward +z, with a trigger box fitted to its mesh, on the `Obstacle` layer. A vehicle centred in a lane must block only that lane. There is one for every `Assets/Models/City/Car_*` model except `Car_7E` (the getaway car) and `Car_8D` (a police car, kept out so the cruiser stays the only one). Every prefab is listed in the `TrafficGenerator`'s Vehicles list in `Game.unity`.
 - `Road_Tile`: 24 m of road without obstacles, pivot in the middle of its length.
 
 ## Coding Conventions

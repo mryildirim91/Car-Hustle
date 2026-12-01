@@ -24,7 +24,9 @@ Changing lanes is the only way past an obstacle. The car steers and leans into e
 
 | Obstacle | Intended response | Approach cue |
 | --- | --- | --- |
-| Traffic: a sedan, pickup or van | Change lanes. | A solid vehicle fills the lane. |
+| Traffic: a car, van, truck or bus | Change lanes. | A solid vehicle fills the lane. |
+
+Traffic uses every Toon City vehicle except the getaway car's model and the police car, so the pursuing cruiser is the only police car on the road.
 
 Every row of obstacles leaves at least one lane open. Introduce single blocked lanes first. Later rows block two lanes, and some sequences ask the player to cross the whole road. A gem can reward the harder line while an easier route stays open.
 
