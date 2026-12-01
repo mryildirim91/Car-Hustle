@@ -25,6 +25,9 @@ namespace CarHustle.Gameplay
 
         private Camera _camera;
 
+        // How far the camera stays behind the target's pivot, along z.
+        public float DistanceBehind => _distanceBehind;
+
         private void Awake()
         {
             _camera = GetComponent<Camera>();

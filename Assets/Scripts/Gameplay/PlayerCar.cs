@@ -62,6 +62,8 @@ namespace CarHustle.Gameplay
         public float SpeedRampDistance => _speedRampDistance;
         public float CarLength => _carCollider.size.z * _carCollider.transform.lossyScale.z;
         public float CarHalfWidth => _carCollider.size.x * 0.5f * _carCollider.transform.lossyScale.x;
+        // World z of the front of the car's box.
+        public float CarFrontZ => _carCollider.transform.TransformPoint(_carCollider.center).z + CarLength * 0.5f;
 
         private void Awake()
         {
