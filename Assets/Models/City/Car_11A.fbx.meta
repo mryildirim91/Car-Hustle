@@ -1,119 +1,314 @@
 fileFormatVersion: 2
 guid: e721d1e74770449e68fcbcfa61602772
-timeCreated: 1488316557
-licenseType: Store
+AssetOrigin:
+  serializedVersion: 1
+  productId: 88379
+  packageName: Toon City
+  packageVersion: 1.4.6
+  assetPath: Assets/Toon Series/Toon City/Models/Car_11A.fbx
+  uploadId: 920136
 ModelImporter:
-  serializedVersion: 19
-  fileIDToRecycleName:
-    100000: //RootNode
-    100002: Crane_Base
-    100004: Door_11A_M1.L
-    100006: Door_11A_M2.L
-    100008: Door_11A_R.L
-    100010: Door_11A_R.R
-    100012: Ladder_1
-    100014: Ladder_2
-    100016: Siren
-    100018: Wheel_11A_F.L
-    100020: Wheel_11A_F.R
-    100022: Wheel_11A_M.L
-    100024: Wheel_11A_M.R
-    100026: Wheel_11A_R.L
-    100028: Wheel_11A_R.R
-    100030: Car_11A
-    100032: Light_Red
-    100034: Light_Red_1
-    400000: //RootNode
-    400002: Crane_Base
-    400004: Door_11A_M1.L
-    400006: Door_11A_M2.L
-    400008: Door_11A_R.L
-    400010: Door_11A_R.R
-    400012: Ladder_1
-    400014: Ladder_2
-    400016: Siren
-    400018: Wheel_11A_F.L
-    400020: Wheel_11A_F.R
-    400022: Wheel_11A_M.L
-    400024: Wheel_11A_M.R
-    400026: Wheel_11A_R.L
-    400028: Wheel_11A_R.R
-    400030: Car_11A
-    400032: Light_Red
-    400034: Light_Red_1
-    2300000: //RootNode
-    2300002: Crane_Base
-    2300004: Door_11A_M1.L
-    2300006: Door_11A_M2.L
-    2300008: Door_11A_R.L
-    2300010: Door_11A_R.R
-    2300012: Ladder_1
-    2300014: Ladder_2
-    2300016: Siren
-    2300018: Wheel_11A_F.L
-    2300020: Wheel_11A_F.R
-    2300022: Wheel_11A_M.L
-    2300024: Wheel_11A_M.R
-    2300026: Wheel_11A_R.L
-    2300028: Wheel_11A_R.R
-    2300030: Car_11A
-    2300032: Light_Red
-    2300034: Light_Red_1
-    3300000: //RootNode
-    3300002: Crane_Base
-    3300004: Door_11A_M1.L
-    3300006: Door_11A_M2.L
-    3300008: Door_11A_R.L
-    3300010: Door_11A_R.R
-    3300012: Ladder_1
-    3300014: Ladder_2
-    3300016: Siren
-    3300018: Wheel_11A_F.L
-    3300020: Wheel_11A_F.R
-    3300022: Wheel_11A_M.L
-    3300024: Wheel_11A_M.R
-    3300026: Wheel_11A_R.L
-    3300028: Wheel_11A_R.R
-    3300030: Car_11A
-    3300032: Light_Red
-    3300034: Light_Red_1
-    4300000: Car_11A
-    4300002: Wheel_11A_R.R
-    4300004: Wheel_11A_R.L
-    4300006: Wheel_11A_M.L
-    4300008: Wheel_11A_M.R
-    4300010: Wheel_11A_F.R
-    4300012: Wheel_11A_F.L
-    4300014: Crane_Base
-    4300016: Ladder_1
-    4300018: Ladder_2
-    4300020: Door_11A_M2.L
-    4300022: Door_11A_M1.L
-    4300024: Siren
-    4300026: Door_11A_R.R
-    4300028: Door_11A_R.L
-    4300030: Light_Red
-    4300032: Light_Red_1
+  serializedVersion: 24300
+  internalIDToNameTable:
+  - first:
+      1: 100000
+    second: //RootNode
+  - first:
+      1: 100002
+    second: Crane_Base
+  - first:
+      1: 100004
+    second: Door_11A_M1.L
+  - first:
+      1: 100006
+    second: Door_11A_M2.L
+  - first:
+      1: 100008
+    second: Door_11A_R.L
+  - first:
+      1: 100010
+    second: Door_11A_R.R
+  - first:
+      1: 100012
+    second: Ladder_1
+  - first:
+      1: 100014
+    second: Ladder_2
+  - first:
+      1: 100016
+    second: Siren
+  - first:
+      1: 100018
+    second: Wheel_11A_F.L
+  - first:
+      1: 100020
+    second: Wheel_11A_F.R
+  - first:
+      1: 100022
+    second: Wheel_11A_M.L
+  - first:
+      1: 100024
+    second: Wheel_11A_M.R
+  - first:
+      1: 100026
+    second: Wheel_11A_R.L
+  - first:
+      1: 100028
+    second: Wheel_11A_R.R
+  - first:
+      1: 100030
+    second: Car_11A
+  - first:
+      1: 100032
+    second: Light_Red
+  - first:
+      1: 100034
+    second: Light_Red_1
+  - first:
+      4: 400000
+    second: //RootNode
+  - first:
+      4: 400002
+    second: Crane_Base
+  - first:
+      4: 400004
+    second: Door_11A_M1.L
+  - first:
+      4: 400006
+    second: Door_11A_M2.L
+  - first:
+      4: 400008
+    second: Door_11A_R.L
+  - first:
+      4: 400010
+    second: Door_11A_R.R
+  - first:
+      4: 400012
+    second: Ladder_1
+  - first:
+      4: 400014
+    second: Ladder_2
+  - first:
+      4: 400016
+    second: Siren
+  - first:
+      4: 400018
+    second: Wheel_11A_F.L
+  - first:
+      4: 400020
+    second: Wheel_11A_F.R
+  - first:
+      4: 400022
+    second: Wheel_11A_M.L
+  - first:
+      4: 400024
+    second: Wheel_11A_M.R
+  - first:
+      4: 400026
+    second: Wheel_11A_R.L
+  - first:
+      4: 400028
+    second: Wheel_11A_R.R
+  - first:
+      4: 400030
+    second: Car_11A
+  - first:
+      4: 400032
+    second: Light_Red
+  - first:
+      4: 400034
+    second: Light_Red_1
+  - first:
+      23: 2300000
+    second: //RootNode
+  - first:
+      23: 2300002
+    second: Crane_Base
+  - first:
+      23: 2300004
+    second: Door_11A_M1.L
+  - first:
+      23: 2300006
+    second: Door_11A_M2.L
+  - first:
+      23: 2300008
+    second: Door_11A_R.L
+  - first:
+      23: 2300010
+    second: Door_11A_R.R
+  - first:
+      23: 2300012
+    second: Ladder_1
+  - first:
+      23: 2300014
+    second: Ladder_2
+  - first:
+      23: 2300016
+    second: Siren
+  - first:
+      23: 2300018
+    second: Wheel_11A_F.L
+  - first:
+      23: 2300020
+    second: Wheel_11A_F.R
+  - first:
+      23: 2300022
+    second: Wheel_11A_M.L
+  - first:
+      23: 2300024
+    second: Wheel_11A_M.R
+  - first:
+      23: 2300026
+    second: Wheel_11A_R.L
+  - first:
+      23: 2300028
+    second: Wheel_11A_R.R
+  - first:
+      23: 2300030
+    second: Car_11A
+  - first:
+      23: 2300032
+    second: Light_Red
+  - first:
+      23: 2300034
+    second: Light_Red_1
+  - first:
+      33: 3300000
+    second: //RootNode
+  - first:
+      33: 3300002
+    second: Crane_Base
+  - first:
+      33: 3300004
+    second: Door_11A_M1.L
+  - first:
+      33: 3300006
+    second: Door_11A_M2.L
+  - first:
+      33: 3300008
+    second: Door_11A_R.L
+  - first:
+      33: 3300010
+    second: Door_11A_R.R
+  - first:
+      33: 3300012
+    second: Ladder_1
+  - first:
+      33: 3300014
+    second: Ladder_2
+  - first:
+      33: 3300016
+    second: Siren
+  - first:
+      33: 3300018
+    second: Wheel_11A_F.L
+  - first:
+      33: 3300020
+    second: Wheel_11A_F.R
+  - first:
+      33: 3300022
+    second: Wheel_11A_M.L
+  - first:
+      33: 3300024
+    second: Wheel_11A_M.R
+  - first:
+      33: 3300026
+    second: Wheel_11A_R.L
+  - first:
+      33: 3300028
+    second: Wheel_11A_R.R
+  - first:
+      33: 3300030
+    second: Car_11A
+  - first:
+      33: 3300032
+    second: Light_Red
+  - first:
+      33: 3300034
+    second: Light_Red_1
+  - first:
+      43: 4300000
+    second: Car_11A
+  - first:
+      43: 4300002
+    second: Wheel_11A_R.R
+  - first:
+      43: 4300004
+    second: Wheel_11A_R.L
+  - first:
+      43: 4300006
+    second: Wheel_11A_M.L
+  - first:
+      43: 4300008
+    second: Wheel_11A_M.R
+  - first:
+      43: 4300010
+    second: Wheel_11A_F.R
+  - first:
+      43: 4300012
+    second: Wheel_11A_F.L
+  - first:
+      43: 4300014
+    second: Crane_Base
+  - first:
+      43: 4300016
+    second: Ladder_1
+  - first:
+      43: 4300018
+    second: Ladder_2
+  - first:
+      43: 4300020
+    second: Door_11A_M2.L
+  - first:
+      43: 4300022
+    second: Door_11A_M1.L
+  - first:
+      43: 4300024
+    second: Siren
+  - first:
+      43: 4300026
+    second: Door_11A_R.R
+  - first:
+      43: 4300028
+    second: Door_11A_R.L
+  - first:
+      43: 4300030
+    second: Light_Red
+  - first:
+      43: 4300032
+    second: Light_Red_1
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_City_Atlas
+    second: {fileID: 2100000, guid: 35a1b4e06ed99496eb52e76f5df48338, type: 2}
   materials:
-    importMaterials: 1
+    materialImportMode: 1
     materialName: 0
     materialSearch: 1
+    materialLocation: 1
+    searchTexturesGlobally: 1
   animations:
     legacyGenerateAnimations: 4
     bakeSimulation: 0
     resampleCurves: 1
     optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
     motionNodeName: 
     animationImportErrors: 
     animationImportWarnings: 
     animationRetargetingWarnings: 
     animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
     animationCompression: 1
     animationRotationError: 0.5
     animationPositionError: 0.5
     animationScaleError: 0.5
     animationWrapMode: 0
     extraExposedTransformPaths: []
+    extraUserProperties: []
     clipAnimations: []
     isReadable: 1
   meshes:
@@ -121,25 +316,52 @@ ModelImporter:
     globalScale: 1
     meshCompression: 0
     addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    importPhysicalCameras: 0
+    importVisibility: 0
     importBlendShapes: 1
+    importCameras: 0
+    importLights: 0
+    nodeNameCollisionStrategy: 0
+    fileIdsGeneration: 1
     swapUVChannels: 0
     generateSecondaryUV: 0
     useFileUnits: 1
-    optimizeMeshForGPU: 1
     keepQuads: 0
     weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    generateMeshLods: 0
+    meshLodGenerationFlags: 0
+    maximumMeshLod: -1
+    meshOptimizationFlags: -1
+    indexFormat: 1
     secondaryUVAngleDistortion: 8
     secondaryUVAreaDistortion: 15.000001
     secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 0
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
     secondaryUVPackMargin: 4
     useFileScale: 1
+    strictVertexDataChecks: 0
   tangentSpace:
     normalSmoothAngle: 60
     normalImportMode: 0
     tangentImportMode: 3
+    normalCalculationMode: 0
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 1
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+  referencedClips: []
   importAnimation: 1
-  copyAvatar: 0
   humanDescription:
+    serializedVersion: 3
     human: []
     skeleton: []
     armTwist: 0.5
@@ -149,19 +371,20 @@ ModelImporter:
     armStretch: 0.05
     legStretch: 0.05
     feetSpacing: 0
+    globalScale: 1
     rootMotionBoneName: 
     hasTranslationDoF: 0
+    hasExtraRoot: 0
+    skeletonHasParents: 0
   lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
   animationType: 0
   humanoidOversampling: 1
+  avatarSetup: 0
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 0
+  importBlendShapeDeformPercent: 0
+  remapMaterialsIfMaterialImportModeIsNone: 1
   additionalBone: 0
   userData: 
   assetBundleName: 
   assetBundleVariant: 
-AssetOrigin:
-  serializedVersion: 1
-  productId: 88379
-  packageName: Toon City
-  packageVersion: 1.4.6
-  assetPath: Assets/Toon Series/Toon City/Models/Car_11A.fbx
-  uploadId: 920136

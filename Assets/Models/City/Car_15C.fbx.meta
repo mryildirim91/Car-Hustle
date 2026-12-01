@@ -1,111 +1,290 @@
 fileFormatVersion: 2
 guid: 97284383ad48547a19917b4de315ab5f
-timeCreated: 1496786486
-licenseType: Store
+AssetOrigin:
+  serializedVersion: 1
+  productId: 88379
+  packageName: Toon City
+  packageVersion: 1.4.6
+  assetPath: Assets/Toon Series/Toon City/Models/Car_15C.fbx
+  uploadId: 920136
 ModelImporter:
-  serializedVersion: 19
-  fileIDToRecycleName:
-    100000: //RootNode
-    100002: Wheel_15B_F.L.003
-    100004: Wheel_15B_F.R.003
-    100006: Wheel_15B_M.L.003
-    100008: Wheel_15B_M.R.003
-    100010: Livery_15C
-    100012: Wheel_15C_F.L
-    100014: Wheel_15C_F.R
-    100016: Wheel_15C_M.R
-    100018: Wheel_15C_R.R
-    100020: Wheel_15C_R.L
-    100022: Livery_15D
-    100024: Wheel_15D_F.L
-    100026: Wheel_15D_F.R
-    100028: Wheel_15D_R.L
-    100030: Wheel_15D_R.R
-    400000: //RootNode
-    400002: Wheel_15B_F.L.003
-    400004: Wheel_15B_F.R.003
-    400006: Wheel_15B_M.L.003
-    400008: Wheel_15B_M.R.003
-    400010: Livery_15C
-    400012: Wheel_15C_F.L
-    400014: Wheel_15C_F.R
-    400016: Wheel_15C_M.R
-    400018: Wheel_15C_R.R
-    400020: Wheel_15C_R.L
-    400022: Livery_15D
-    400024: Wheel_15D_F.L
-    400026: Wheel_15D_F.R
-    400028: Wheel_15D_R.L
-    400030: Wheel_15D_R.R
-    2300000: //RootNode
-    2300002: Wheel_15B_F.L.003
-    2300004: Wheel_15B_F.R.003
-    2300006: Wheel_15B_M.L.003
-    2300008: Wheel_15B_M.R.003
-    2300010: Livery_15C
-    2300012: Wheel_15C_F.L
-    2300014: Wheel_15C_F.R
-    2300016: Wheel_15C_M.R
-    2300018: Wheel_15C_R.R
-    2300020: Wheel_15C_R.L
-    2300022: Livery_15D
-    2300024: Wheel_15D_F.L
-    2300026: Wheel_15D_F.R
-    2300028: Wheel_15D_R.L
-    2300030: Wheel_15D_R.R
-    3300000: //RootNode
-    3300002: Wheel_15B_F.L.003
-    3300004: Wheel_15B_F.R.003
-    3300006: Wheel_15B_M.L.003
-    3300008: Wheel_15B_M.R.003
-    3300010: Livery_15C
-    3300012: Wheel_15C_F.L
-    3300014: Wheel_15C_F.R
-    3300016: Wheel_15C_M.R
-    3300018: Wheel_15C_R.R
-    3300020: Wheel_15C_R.L
-    3300022: Livery_15D
-    3300024: Wheel_15D_F.L
-    3300026: Wheel_15D_F.R
-    3300028: Wheel_15D_R.L
-    3300030: Wheel_15D_R.R
-    4300000: Car_15C
-    4300002: Wheel_15B_F.L.003
-    4300004: Wheel_15B_F.R.003
-    4300006: Wheel_15B_M.L.003
-    4300008: Wheel_15B_M.R.003
-    4300010: Livery_15C
-    4300012: Wheel_15C_F.L
-    4300014: Wheel_15C_F.R
-    4300016: Wheel_15C_M.R
-    4300018: Wheel_15C_R.R
-    4300020: Wheel_15C_R.L
-    4300022: Car_15D
-    4300024: Wheel_15D_R.R
-    4300026: Wheel_15D_R.L
-    4300028: Wheel_15D_F.R
-    4300030: Wheel_15D_F.L
-    4300032: Livery_15D
+  serializedVersion: 24300
+  internalIDToNameTable:
+  - first:
+      1: 100000
+    second: //RootNode
+  - first:
+      1: 100002
+    second: Wheel_15B_F.L.003
+  - first:
+      1: 100004
+    second: Wheel_15B_F.R.003
+  - first:
+      1: 100006
+    second: Wheel_15B_M.L.003
+  - first:
+      1: 100008
+    second: Wheel_15B_M.R.003
+  - first:
+      1: 100010
+    second: Livery_15C
+  - first:
+      1: 100012
+    second: Wheel_15C_F.L
+  - first:
+      1: 100014
+    second: Wheel_15C_F.R
+  - first:
+      1: 100016
+    second: Wheel_15C_M.R
+  - first:
+      1: 100018
+    second: Wheel_15C_R.R
+  - first:
+      1: 100020
+    second: Wheel_15C_R.L
+  - first:
+      1: 100022
+    second: Livery_15D
+  - first:
+      1: 100024
+    second: Wheel_15D_F.L
+  - first:
+      1: 100026
+    second: Wheel_15D_F.R
+  - first:
+      1: 100028
+    second: Wheel_15D_R.L
+  - first:
+      1: 100030
+    second: Wheel_15D_R.R
+  - first:
+      4: 400000
+    second: //RootNode
+  - first:
+      4: 400002
+    second: Wheel_15B_F.L.003
+  - first:
+      4: 400004
+    second: Wheel_15B_F.R.003
+  - first:
+      4: 400006
+    second: Wheel_15B_M.L.003
+  - first:
+      4: 400008
+    second: Wheel_15B_M.R.003
+  - first:
+      4: 400010
+    second: Livery_15C
+  - first:
+      4: 400012
+    second: Wheel_15C_F.L
+  - first:
+      4: 400014
+    second: Wheel_15C_F.R
+  - first:
+      4: 400016
+    second: Wheel_15C_M.R
+  - first:
+      4: 400018
+    second: Wheel_15C_R.R
+  - first:
+      4: 400020
+    second: Wheel_15C_R.L
+  - first:
+      4: 400022
+    second: Livery_15D
+  - first:
+      4: 400024
+    second: Wheel_15D_F.L
+  - first:
+      4: 400026
+    second: Wheel_15D_F.R
+  - first:
+      4: 400028
+    second: Wheel_15D_R.L
+  - first:
+      4: 400030
+    second: Wheel_15D_R.R
+  - first:
+      23: 2300000
+    second: //RootNode
+  - first:
+      23: 2300002
+    second: Wheel_15B_F.L.003
+  - first:
+      23: 2300004
+    second: Wheel_15B_F.R.003
+  - first:
+      23: 2300006
+    second: Wheel_15B_M.L.003
+  - first:
+      23: 2300008
+    second: Wheel_15B_M.R.003
+  - first:
+      23: 2300010
+    second: Livery_15C
+  - first:
+      23: 2300012
+    second: Wheel_15C_F.L
+  - first:
+      23: 2300014
+    second: Wheel_15C_F.R
+  - first:
+      23: 2300016
+    second: Wheel_15C_M.R
+  - first:
+      23: 2300018
+    second: Wheel_15C_R.R
+  - first:
+      23: 2300020
+    second: Wheel_15C_R.L
+  - first:
+      23: 2300022
+    second: Livery_15D
+  - first:
+      23: 2300024
+    second: Wheel_15D_F.L
+  - first:
+      23: 2300026
+    second: Wheel_15D_F.R
+  - first:
+      23: 2300028
+    second: Wheel_15D_R.L
+  - first:
+      23: 2300030
+    second: Wheel_15D_R.R
+  - first:
+      33: 3300000
+    second: //RootNode
+  - first:
+      33: 3300002
+    second: Wheel_15B_F.L.003
+  - first:
+      33: 3300004
+    second: Wheel_15B_F.R.003
+  - first:
+      33: 3300006
+    second: Wheel_15B_M.L.003
+  - first:
+      33: 3300008
+    second: Wheel_15B_M.R.003
+  - first:
+      33: 3300010
+    second: Livery_15C
+  - first:
+      33: 3300012
+    second: Wheel_15C_F.L
+  - first:
+      33: 3300014
+    second: Wheel_15C_F.R
+  - first:
+      33: 3300016
+    second: Wheel_15C_M.R
+  - first:
+      33: 3300018
+    second: Wheel_15C_R.R
+  - first:
+      33: 3300020
+    second: Wheel_15C_R.L
+  - first:
+      33: 3300022
+    second: Livery_15D
+  - first:
+      33: 3300024
+    second: Wheel_15D_F.L
+  - first:
+      33: 3300026
+    second: Wheel_15D_F.R
+  - first:
+      33: 3300028
+    second: Wheel_15D_R.L
+  - first:
+      33: 3300030
+    second: Wheel_15D_R.R
+  - first:
+      43: 4300000
+    second: Car_15C
+  - first:
+      43: 4300002
+    second: Wheel_15B_F.L.003
+  - first:
+      43: 4300004
+    second: Wheel_15B_F.R.003
+  - first:
+      43: 4300006
+    second: Wheel_15B_M.L.003
+  - first:
+      43: 4300008
+    second: Wheel_15B_M.R.003
+  - first:
+      43: 4300010
+    second: Livery_15C
+  - first:
+      43: 4300012
+    second: Wheel_15C_F.L
+  - first:
+      43: 4300014
+    second: Wheel_15C_F.R
+  - first:
+      43: 4300016
+    second: Wheel_15C_M.R
+  - first:
+      43: 4300018
+    second: Wheel_15C_R.R
+  - first:
+      43: 4300020
+    second: Wheel_15C_R.L
+  - first:
+      43: 4300022
+    second: Car_15D
+  - first:
+      43: 4300024
+    second: Wheel_15D_R.R
+  - first:
+      43: 4300026
+    second: Wheel_15D_R.L
+  - first:
+      43: 4300028
+    second: Wheel_15D_F.R
+  - first:
+      43: 4300030
+    second: Wheel_15D_F.L
+  - first:
+      43: 4300032
+    second: Livery_15D
+  externalObjects:
+  - first:
+      type: UnityEngine:Material
+      assembly: UnityEngine.CoreModule
+      name: M_City_Atlas
+    second: {fileID: 2100000, guid: 35a1b4e06ed99496eb52e76f5df48338, type: 2}
   materials:
-    importMaterials: 1
+    materialImportMode: 1
     materialName: 0
     materialSearch: 1
+    materialLocation: 1
+    searchTexturesGlobally: 1
   animations:
     legacyGenerateAnimations: 4
     bakeSimulation: 0
     resampleCurves: 1
     optimizeGameObjects: 0
+    removeConstantScaleCurves: 0
     motionNodeName: 
     animationImportErrors: 
     animationImportWarnings: 
     animationRetargetingWarnings: 
     animationDoRetargetingWarnings: 0
+    importAnimatedCustomProperties: 0
+    importConstraints: 0
     animationCompression: 1
     animationRotationError: 0.5
     animationPositionError: 0.5
     animationScaleError: 0.5
     animationWrapMode: 0
     extraExposedTransformPaths: []
+    extraUserProperties: []
     clipAnimations: []
     isReadable: 1
   meshes:
@@ -113,25 +292,52 @@ ModelImporter:
     globalScale: 1
     meshCompression: 0
     addColliders: 0
+    useSRGBMaterialColor: 1
+    sortHierarchyByName: 1
+    importPhysicalCameras: 0
+    importVisibility: 0
     importBlendShapes: 1
+    importCameras: 0
+    importLights: 0
+    nodeNameCollisionStrategy: 0
+    fileIdsGeneration: 1
     swapUVChannels: 0
     generateSecondaryUV: 0
     useFileUnits: 1
-    optimizeMeshForGPU: 1
     keepQuads: 0
     weldVertices: 1
+    bakeAxisConversion: 0
+    preserveHierarchy: 0
+    skinWeightsMode: 0
+    maxBonesPerVertex: 4
+    minBoneWeight: 0.001
+    optimizeBones: 1
+    generateMeshLods: 0
+    meshLodGenerationFlags: 0
+    maximumMeshLod: -1
+    meshOptimizationFlags: -1
+    indexFormat: 1
     secondaryUVAngleDistortion: 8
     secondaryUVAreaDistortion: 15.000001
     secondaryUVHardAngle: 88
+    secondaryUVMarginMethod: 0
+    secondaryUVMinLightmapResolution: 40
+    secondaryUVMinObjectScale: 1
     secondaryUVPackMargin: 4
     useFileScale: 1
+    strictVertexDataChecks: 0
   tangentSpace:
     normalSmoothAngle: 60
     normalImportMode: 0
     tangentImportMode: 3
+    normalCalculationMode: 0
+    legacyComputeAllNormalsFromSmoothingGroupsWhenMeshHasBlendShapes: 1
+    blendShapeNormalImportMode: 1
+    normalSmoothingSource: 0
+  referencedClips: []
   importAnimation: 1
-  copyAvatar: 0
   humanDescription:
+    serializedVersion: 3
     human: []
     skeleton: []
     armTwist: 0.5
@@ -141,19 +347,20 @@ ModelImporter:
     armStretch: 0.05
     legStretch: 0.05
     feetSpacing: 0
+    globalScale: 1
     rootMotionBoneName: 
     hasTranslationDoF: 0
+    hasExtraRoot: 0
+    skeletonHasParents: 0
   lastHumanDescriptionAvatarSource: {instanceID: 0}
+  autoGenerateAvatarMappingIfUnspecified: 1
   animationType: 0
   humanoidOversampling: 1
+  avatarSetup: 0
+  addHumanoidExtraRootOnlyWhenUsingAvatar: 0
+  importBlendShapeDeformPercent: 0
+  remapMaterialsIfMaterialImportModeIsNone: 1
   additionalBone: 0
   userData: 
   assetBundleName: 
   assetBundleVariant: 
-AssetOrigin:
-  serializedVersion: 1
-  productId: 88379
-  packageName: Toon City
-  packageVersion: 1.4.6
-  assetPath: Assets/Toon Series/Toon City/Models/Car_15C.fbx
-  uploadId: 920136
