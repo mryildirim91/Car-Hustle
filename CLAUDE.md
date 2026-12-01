@@ -8,8 +8,10 @@ The game design document is @GDD.md. Read it before designing or implementing an
 
 ## Street content (`Assets/Prefabs/Street/`)
 
-- `Obstacle_*`: one traffic vehicle each, with a trigger box fitted to its mesh, on the `Obstacle` layer.
-- `Section_*` (except the opening): named for the lanes each row blocks, in driving order (L left, C center, R right). `Section_LC_CR` blocks left and center, then center and right. Rename a section when its layout changes.
+Road, scenery and traffic are generated independently: `StreetGenerator` lays the road and roadside, and `TrafficGenerator` spawns the vehicles that `TrafficPlanner` plans.
+
+- `Obstacle_*`: one traffic vehicle each, nose toward +z, with a trigger box fitted to its mesh, on the `Obstacle` layer. A vehicle centred in a lane must block only that lane.
+- `Road_Tile`: 24 m of road without obstacles, pivot in the middle of its length.
 
 ## Coding Conventions
 

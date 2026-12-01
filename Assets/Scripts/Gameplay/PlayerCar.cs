@@ -15,7 +15,7 @@ namespace CarHustle.Gameplay
         [Header("Run")]
         [Tooltip("Start speed; it ramps up to Max Forward Speed over Speed Ramp Distance.")]
         [SerializeField] private float _forwardSpeed = 10f;
-        [Tooltip("Top speed, held from Speed Ramp Distance on. While the street is built from sections, it also checks that every row and join can be passed at this speed.")]
+        [Tooltip("Top speed, held from Speed Ramp Distance on.")]
         [SerializeField] private float _maxForwardSpeed = 16f;
         [SerializeField] private float _speedRampDistance = 1500f;
 

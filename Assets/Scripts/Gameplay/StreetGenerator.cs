@@ -6,7 +6,6 @@ namespace CarHustle.Gameplay
 {
     public class StreetGenerator : MonoBehaviour
     {
-        private const int PREWARM_PER_SECTION = 2;
         private const int PREWARM_PER_ROADSIDE_BLOCK = 3;
         private const int PREWARM_PER_BUILDING = 1;
         private const int PREWARM_PER_TREE = 3;
@@ -15,11 +14,10 @@ namespace CarHustle.Gameplay
         // Top of the pavement, where everything on the roadside stands: the road tile's root at y -0.1 plus its 0.3 m kerb.
         private const float GROUND_Y = 0.2f;
 
-        [SerializeField] private PlayerCar _runner;
         [SerializeField] private Transform _camera;
-        [Tooltip("Played once, in order, at the start of every run.")]
-        [SerializeField] private StreetSection[] _openingSections;
-        [SerializeField] private StreetSection[] _sections;
+        [Tooltip("Laid end to end. Its pivot must be at the middle of its length.")]
+        [SerializeField] private GameObject _roadTile;
+        [SerializeField] private float _roadTileLength = 24f;
         [Tooltip("Blocks of fixed length with content at |x| >= 8 on both sides. May stay empty until they are authored.")]
         [SerializeField] private GameObject[] _roadsideBlocks;
         [Tooltip("Picked at random, independently for each side. Their fronts must face +x.")]
@@ -53,17 +51,7 @@ namespace CarHustle.Gameplay
         [Tooltip("Distance between two streetlights on one side. A multiple of the tree spacing keeps every pole between two tree slots. Read when Play starts.")]
         [SerializeField] private float _streetlightSpacing = 24f;
 
-        [Header("Difficulty")]
-        [Tooltip("Time the join rule gives the player to react at max speed.")]
-        [SerializeField] private float _reactionTime = 0.6f;
-
-        private PieceStream _street;
-        private int _openingSpawned;
-        // Index into the opening sections followed by the regular ones; -1 before the first spawn.
-        private int _previousSection = -1;
-        // [previous, next] over the same combined indices: true when the join leaves a reachable route at max speed.
-        private bool[,] _canFollow;
-        private readonly List<int> _candidates = new List<int>();
+        private PieceStream _road;
         private readonly List<PieceStream> _roadsideStreams = new List<PieceStream>();
 
         // Half a tree slot in, so the poles stand between the trunks.
@@ -71,13 +59,6 @@ namespace CarHustle.Gameplay
 
         private void Awake()
         {
-            if (_runner == null)
-            {
-                Debug.LogError($"{nameof(_runner)} is not assigned on {gameObject.name}", this);
-                enabled = false;
-                return;
-            }
-
             if (_camera == null)
             {
                 Debug.LogError($"{nameof(_camera)} is not assigned on {gameObject.name}", this);
@@ -85,52 +66,34 @@ namespace CarHustle.Gameplay
                 return;
             }
 
-            if (_openingSections.Length == 0)
+            if (!BuildRoadStream() || !BuildRoadsideStreams())
             {
-                Debug.LogError($"{nameof(_openingSections)} is empty on {gameObject.name}", this);
                 enabled = false;
-                return;
+            }
+        }
+
+        private bool BuildRoadStream()
+        {
+            if (_roadTile == null)
+            {
+                Debug.LogError($"{nameof(_roadTile)} is not assigned on {gameObject.name}", this);
+                return false;
             }
 
-            if (_sections.Length == 0)
+            if (_roadTileLength <= 0f)
             {
-                Debug.LogError($"{nameof(_sections)} is empty on {gameObject.name}", this);
-                enabled = false;
-                return;
+                // A zero length would make the spawn loop in Update never end.
+                Debug.LogError($"{nameof(_roadTileLength)} must be positive on {gameObject.name}", this);
+                return false;
             }
 
-            // The opening sections come first in one list, so the street stream treats every section alike.
-            int openingCount = _openingSections.Length;
-            var allSections = new StreetSection[openingCount + _sections.Length];
-            var sectionPrefabs = new GameObject[allSections.Length];
-            var sectionLengths = new float[allSections.Length];
-            for (int i = 0; i < allSections.Length; i++)
-            {
-                StreetSection section = i < openingCount ? _openingSections[i] : _sections[i - openingCount];
-                if (section == null || section.Length <= 0f)
-                {
-                    // A zero length would make the spawn loop in Update never end.
-                    Debug.LogError($"A section slot is empty or has Length <= 0 on {gameObject.name}", this);
-                    enabled = false;
-                    return;
-                }
-                allSections[i] = section;
-                sectionPrefabs[i] = section.gameObject;
-                sectionLengths[i] = section.Length;
-            }
-            if (!BuildJoinTable(allSections, openingCount))
-            {
-                enabled = false;
-                return;
-            }
-            // The opening plays once per run, so it is not prewarmed.
-            _street = new PieceStream(transform, sectionPrefabs, sectionLengths, new Vector3[allSections.Length],
-                Quaternion.identity, _spawnAheadDistance, openingCount, PREWARM_PER_SECTION);
-
-            if (!BuildRoadsideStreams())
-            {
-                enabled = false;
-            }
+            // The prefab's own height puts the road surface where the car drives.
+            var offset = new Vector3(0f, _roadTile.transform.position.y, _roadTileLength * 0.5f);
+            // Enough to cover the whole kept stretch, so no tile is instantiated during a run.
+            int prewarmCount = Mathf.CeilToInt((_spawnAheadDistance + _recycleBehindDistance) / _roadTileLength) + 1;
+            _road = new PieceStream(transform, new[] { _roadTile }, new[] { _roadTileLength }, new[] { offset },
+                Quaternion.identity, _spawnAheadDistance, prewarmCount);
+            return true;
         }
 
         private void Update()
@@ -138,10 +101,10 @@ namespace CarHustle.Gameplay
             float cameraZ = _camera.position.z;
             float recycleBelowZ = cameraZ - _recycleBehindDistance;
 
-            _street.Recycle(recycleBelowZ);
-            while (_street.Cursor < cameraZ + _street.SpawnAheadDistance)
+            _road.Recycle(recycleBelowZ);
+            while (_road.Cursor < cameraZ + _road.SpawnAheadDistance)
             {
-                _street.Place(PickNextSection());
+                _road.Place(0);
             }
 
             for (int i = 0; i < _roadsideStreams.Count; i++)
@@ -153,145 +116,6 @@ namespace CarHustle.Gameplay
                     stream.PlaceRandom();
                 }
             }
-        }
-
-        // The opening plays once, in order. After it: any unlocked section that is not the previous one and may follow it.
-        // Unlock is judged at the cursor, the distance where the section will actually be met. This assumes
-        // the street starts at z = 0 under the generator, so the cursor equals distance from the start.
-        private int PickNextSection()
-        {
-            if (_openingSpawned < _openingSections.Length)
-            {
-                _previousSection = _openingSpawned++;
-                return _previousSection;
-            }
-
-            int openingCount = _openingSections.Length;
-            _candidates.Clear();
-            for (int i = 0; i < _sections.Length; i++)
-            {
-                int combinedIndex = openingCount + i;
-                if (combinedIndex != _previousSection
-                    && _canFollow[_previousSection, combinedIndex]
-                    && _sections[i].UnlockDistance <= _street.Cursor)
-                {
-                    _candidates.Add(combinedIndex);
-                }
-            }
-
-            // BuildJoinTable guarantees a candidate, so an empty list would be a bug and should throw.
-            _previousSection = _candidates[Random.Range(0, _candidates.Count)];
-            return _previousSection;
-        }
-
-        // Sidestep: the runner must clear the previous row, react, then change lanes before the next row's front.
-        public static float GetSidestepGap(float carLength, float speed, float reactionTime, float laneChangeDuration, int lanesToCross)
-        {
-            return carLength + speed * (reactionTime + lanesToCross * laneChangeDuration);
-        }
-
-        // From the worst starting lane, how many lanes it takes to reach the nearest open one.
-        public static int GetLanesToCross(bool[] laneOpen)
-        {
-            int worst = 0;
-            for (int from = 0; from < laneOpen.Length; from++)
-            {
-                int nearest = int.MaxValue;
-                for (int to = 0; to < laneOpen.Length; to++)
-                {
-                    if (laneOpen[to])
-                    {
-                        nearest = Mathf.Min(nearest, Mathf.Abs(from - to));
-                    }
-                }
-                worst = Mathf.Max(worst, nearest);
-            }
-            return worst;
-        }
-
-        // nextOffsetZ places the next row's section relative to the previous row's section.
-        private bool IsJoinSafe(StreetSection.Row previous, StreetSection.Row next, float nextOffsetZ)
-        {
-            float gap = nextOffsetZ + next.EntryZ - previous.ExitZ;
-            float needed = GetSidestepGap(_runner.CarLength, _runner.MaxForwardSpeed, _reactionTime,
-                _runner.LaneChangeDuration, GetLanesToCross(next.LaneOpen));
-            return gap >= needed;
-        }
-
-        // Checks every section on its own, then every pair, at max speed. Each problem is logged once, at start-up.
-        // Returns false if anything was wrong, so the caller can stop instead of running on a broken street.
-        private bool BuildJoinTable(StreetSection[] sections, int openingCount)
-        {
-            bool valid = true;
-            var rows = new List<StreetSection.Row>[sections.Length];
-            for (int i = 0; i < sections.Length; i++)
-            {
-                rows[i] = sections[i].GetRows(_runner.LaneWidth, _runner.CarHalfWidth);
-                if (rows[i].Count == 0)
-                {
-                    Debug.LogError($"Section '{sections[i].name}' has no obstacle rows, so its joins can't be checked.", this);
-                    valid = false;
-                    continue;
-                }
-
-                for (int row = 0; row < rows[i].Count; row++)
-                {
-                    // Changing lane is the only way past, so a full-width row would be a certain crash.
-                    if (System.Array.IndexOf(rows[i][row].LaneOpen, true) < 0)
-                    {
-                        Debug.LogError($"Section '{sections[i].name}': row {row} blocks every lane.", this);
-                        valid = false;
-                    }
-                    else if (row > 0 && !IsJoinSafe(rows[i][row - 1], rows[i][row], 0f))
-                    {
-                        Debug.LogError($"Section '{sections[i].name}': row {row} follows row {row - 1} too closely for max speed.", this);
-                        valid = false;
-                    }
-                }
-            }
-
-            _canFollow = new bool[sections.Length, sections.Length];
-            for (int previous = 0; previous < sections.Length; previous++)
-            {
-                for (int next = 0; next < sections.Length; next++)
-                {
-                    if (rows[previous].Count > 0 && rows[next].Count > 0)
-                    {
-                        StreetSection.Row lastRow = rows[previous][rows[previous].Count - 1];
-                        _canFollow[previous, next] = IsJoinSafe(lastRow, rows[next][0], sections[previous].Length);
-                    }
-                }
-            }
-
-            for (int previous = 0; previous < sections.Length; previous++)
-            {
-                // The opening plays in order, so each opening section's only successor is the next one.
-                if (previous < openingCount - 1)
-                {
-                    if (!_canFollow[previous, previous + 1])
-                    {
-                        Debug.LogError($"Opening section '{sections[previous + 1].name}' cannot safely follow '{sections[previous].name}'.", this);
-                        valid = false;
-                    }
-                    continue;
-                }
-
-                // Any other section needs a regular successor that is already unlocked wherever it can appear.
-                float unlockedBy = previous < openingCount ? 0f : sections[previous].UnlockDistance;
-                bool hasSuccessor = false;
-                for (int next = openingCount; next < sections.Length && !hasSuccessor; next++)
-                {
-                    hasSuccessor = next != previous && _canFollow[previous, next] && sections[next].UnlockDistance <= unlockedBy;
-                }
-
-                if (!hasSuccessor)
-                {
-                    Debug.LogError($"Section '{sections[previous].name}' has no compatible successor that is unlocked by then.", this);
-                    valid = false;
-                }
-            }
-
-            return valid;
         }
 
         // Pavement, buildings, trees, streetlights and both prop rows are separate streams, so each repeats on its own rhythm.
@@ -318,7 +142,7 @@ namespace CarHustle.Gameplay
                 var lengths = new float[_roadsideBlocks.Length];
                 System.Array.Fill(lengths, _roadsideLength);
                 _roadsideStreams.Add(new PieceStream(transform, _roadsideBlocks, lengths, new Vector3[_roadsideBlocks.Length],
-                    Quaternion.identity, _spawnAheadDistance, 0, PREWARM_PER_ROADSIDE_BLOCK));
+                    Quaternion.identity, _spawnAheadDistance, PREWARM_PER_ROADSIDE_BLOCK));
             }
 
             if (_buildings.Length > 0 && !AddBuildingStreams())
@@ -341,9 +165,9 @@ namespace CarHustle.Gameplay
                 var rightOffsets = new Vector3[_trees.Length];
                 System.Array.Fill(rightOffsets, new Vector3(_treeLineX, GROUND_Y, 0f));
                 _roadsideStreams.Add(new PieceStream(transform, _trees, lengths, leftOffsets, Quaternion.identity,
-                    _spawnAheadDistance, 0, PREWARM_PER_TREE, randomYaw: true, emptyChance: _emptyTreeSlotChance));
+                    _spawnAheadDistance, PREWARM_PER_TREE, randomYaw: true, emptyChance: _emptyTreeSlotChance));
                 _roadsideStreams.Add(new PieceStream(transform, _trees, lengths, rightOffsets, Quaternion.identity,
-                    _spawnAheadDistance, 0, PREWARM_PER_TREE, randomYaw: true, emptyChance: _emptyTreeSlotChance));
+                    _spawnAheadDistance, PREWARM_PER_TREE, randomYaw: true, emptyChance: _emptyTreeSlotChance));
             }
 
             if ((_streetlight != null || _streetlightProps.Length > 0) && _streetlightSpacing <= 0f)
@@ -359,9 +183,9 @@ namespace CarHustle.Gameplay
                 var leftOffsets = new[] { new Vector3(-_streetlightLineX, GROUND_Y, FirstStreetlightZ) };
                 var rightOffsets = new[] { new Vector3(_streetlightLineX, GROUND_Y, FirstStreetlightZ) };
                 _roadsideStreams.Add(new PieceStream(transform, prefabs, lengths, leftOffsets, Quaternion.identity,
-                    _spawnAheadDistance, 0, PREWARM_PER_STREETLIGHT));
+                    _spawnAheadDistance, PREWARM_PER_STREETLIGHT));
                 _roadsideStreams.Add(new PieceStream(transform, prefabs, lengths, rightOffsets, Quaternion.Euler(0f, 180f, 0f),
-                    _spawnAheadDistance, 0, PREWARM_PER_STREETLIGHT));
+                    _spawnAheadDistance, PREWARM_PER_STREETLIGHT));
             }
 
             // Each prop row shares the line and spacing of the pieces it sits between, half a step past them.
@@ -390,9 +214,9 @@ namespace CarHustle.Gameplay
             var rightOffsets = new Vector3[props.Length];
             System.Array.Fill(rightOffsets, new Vector3(lineX, GROUND_Y, firstZ));
             _roadsideStreams.Add(new PieceStream(transform, props, lengths, leftOffsets, Quaternion.identity,
-                _spawnAheadDistance, 0, PREWARM_PER_PROP));
+                _spawnAheadDistance, PREWARM_PER_PROP));
             _roadsideStreams.Add(new PieceStream(transform, props, lengths, rightOffsets, Quaternion.Euler(0f, 180f, 0f),
-                _spawnAheadDistance, 0, PREWARM_PER_PROP));
+                _spawnAheadDistance, PREWARM_PER_PROP));
         }
 
         // Building pivots are not centred, so each model is placed by its bounds: the front (max x) lands on the
@@ -419,9 +243,9 @@ namespace CarHustle.Gameplay
 
             // Buildings cast no shadows: theirs are large enough to darken the road and hide obstacles.
             _roadsideStreams.Add(new PieceStream(transform, _buildings, lengths, leftOffsets, Quaternion.identity,
-                _buildingSpawnAheadDistance, 0, PREWARM_PER_BUILDING, disableShadowCasting: true));
+                _buildingSpawnAheadDistance, PREWARM_PER_BUILDING, disableShadowCasting: true));
             _roadsideStreams.Add(new PieceStream(transform, _buildings, lengths, rightOffsets, Quaternion.Euler(0f, 180f, 0f),
-                _buildingSpawnAheadDistance, 0, PREWARM_PER_BUILDING, disableShadowCasting: true));
+                _buildingSpawnAheadDistance, PREWARM_PER_BUILDING, disableShadowCasting: true));
             return true;
         }
 
@@ -499,7 +323,7 @@ namespace CarHustle.Gameplay
             private bool _previousSlotEmpty;
 
             public PieceStream(Transform parent, GameObject[] prefabs, float[] lengths, Vector3[] offsets, Quaternion rotation,
-                float spawnAheadDistance, int firstPrewarmIndex, int prewarmCount, bool disableShadowCasting = false,
+                float spawnAheadDistance, int prewarmCount, bool disableShadowCasting = false,
                 bool randomYaw = false, float emptyChance = 0f)
             {
                 SpawnAheadDistance = spawnAheadDistance;
@@ -515,12 +339,9 @@ namespace CarHustle.Gameplay
                 for (int i = 0; i < prefabs.Length; i++)
                 {
                     _pools[i] = new List<GameObject>();
-                    if (i >= firstPrewarmIndex)
+                    for (int copy = 0; copy < prewarmCount; copy++)
                     {
-                        for (int copy = 0; copy < prewarmCount; copy++)
-                        {
-                            _pools[i].Add(CreateInactive(i));
-                        }
+                        _pools[i].Add(CreateInactive(i));
                     }
                 }
             }

@@ -316,6 +316,81 @@ RectTransform:
   m_AnchoredPosition: {x: 0, y: 0}
   m_SizeDelta: {x: 0, y: 0}
   m_Pivot: {x: 0, y: 0}
+--- !u!1 &82185643
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 82185645}
+  - component: {fileID: 82185644}
+  m_Layer: 0
+  m_Name: TrafficGenerator
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &82185644
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 82185643}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: d8729dd0242f14b29ac5183e2ef4b613, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CarHustle.Gameplay.TrafficGenerator
+  _runner: {fileID: 39005821}
+  _camera: {fileID: 330585548}
+  _vehiclePrefabs:
+  - {fileID: 8042166737224367770, guid: d464bae7b3aff4186b545d3bee87315c, type: 3}
+  - {fileID: 7450813636360593405, guid: a4863588e1bfc4526bc333e29fd572d6, type: 3}
+  - {fileID: 416735578693130273, guid: bc12195dd11f44c378b3d4b839d6366f, type: 3}
+  - {fileID: 6737039193059363419, guid: c1151e43bfd35425e8b50ddfc94c2469, type: 3}
+  - {fileID: 8182437192041067786, guid: f8ac90115f7bb4b399ca8f242c38f34e, type: 3}
+  _spawnDistance: 160
+  _recycleBehindDistance: 25
+  _planAhead: 20
+  _minClosingSpeed: 8
+  _seed: 0
+  _planning:
+    <ReactionTime>k__BackingField: 0.2
+    <RecognitionTime>k__BackingField: 0.5
+    <TimingMargin>k__BackingField: 0.1
+    <EncounterGap>k__BackingField: {x: 1, y: 1.6}
+    <IdentificationDistance>k__BackingField: 75
+    <TrafficSpeed>k__BackingField: {x: 0, y: 0}
+    <ClearStart>k__BackingField: 1.5
+    <Maneuvers>k__BackingField:
+    - <Kind>k__BackingField: 1
+      <UnlockDistance>k__BackingField: 0
+      <Weight>k__BackingField: 3
+    - <Kind>k__BackingField: 2
+      <UnlockDistance>k__BackingField: 400
+      <Weight>k__BackingField: 2
+    - <Kind>k__BackingField: 3
+      <UnlockDistance>k__BackingField: 400
+      <Weight>k__BackingField: 1
+--- !u!4 &82185645
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 82185643}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &330585543
 GameObject:
   m_ObjectHideFlags: 0
@@ -999,17 +1074,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::ZooEscape.Gameplay.StreetGenerator
   _runner: {fileID: 39005821}
   _camera: {fileID: 330585546}
-  _openingSections:
-  - {fileID: 5265104378106775666, guid: 882dbf0e783c04c31a98188ea0460245, type: 3}
-  _sections:
-  - {fileID: 7395370382829250699, guid: 208c34e6c801d4c4fb76066499085038, type: 3}
-  - {fileID: 7726745093202781594, guid: d886c1b96e00a430390711fb99cefce9, type: 3}
-  - {fileID: 4802996454023462776, guid: ed78006bf61aa4b5ba12084aad215d12, type: 3}
-  - {fileID: 5220758489926108781, guid: 8960289f4ac0f432bbc324760e2d6be8, type: 3}
-  - {fileID: 5658915897510776070, guid: 89e50085376174df3826b99c81c18184, type: 3}
-  - {fileID: 5128950787786853730, guid: 4426addb840bd4d38b10fb640c6b3b5b, type: 3}
-  - {fileID: 2795348119221122663, guid: cc23f758633ca469184431d40134520f, type: 3}
-  - {fileID: 7966594468068595241, guid: 892f326272ef44711aa67b6744fce72e, type: 3}
+  _openingSections: []
+  _sections: []
+  _roadTile: {fileID: 1389505958122976841, guid: 562134aa9f960471b9b182a9d104c0bc, type: 3}
+  _roadTileLength: 24
   _roadsideBlocks:
   - {fileID: 542937995174265666, guid: aab20da09e39e4d339f7931999d4a776, type: 3}
   _buildings:
@@ -1089,3 +1157,4 @@ SceneRoots:
   - {fileID: 76532728}
   - {fileID: 39005823}
   - {fileID: 1877828069}
+  - {fileID: 82185645}

@@ -30,9 +30,9 @@ Every row of obstacles leaves at least one lane open. Introduce single blocked l
 
 ## Endless street and curved horizon
 
-Build on the existing endless street. It assembles modular sections at runtime on a three-lane asphalt road, introduces encounters through opening sections and recycles pieces behind the camera. Use the existing traffic and market props to vary the city blocks. Reset obstacles and pickups when a section returns to play. Sections should stay visible until both cars have passed out of view of that stretch.
+Build on the existing endless street. At runtime it generates the road, the roadside scenery and the traffic independently on a three-lane asphalt road, opens each run with a short clear stretch and recycles pieces behind the camera. Use the existing traffic and market props to vary the city blocks. Reset obstacles and pickups when they return to play. The road, scenery and traffic should stay visible until both cars have passed out of view of that stretch.
 
-As forward speed builds, every join must leave at least one route reachable from the preceding encounter. Account for the time to recognize the obstacle and cross as many lanes as it takes to reach an open one. Verify the opening sections and the fastest combinations using the getaway car's actual dimensions.
+Traffic is planned in time, so its spacing grows with forward speed. Every new encounter must leave a route from wherever the player can be after the preceding one. Account for the time to recognize the obstacle and cross as many lanes as it takes to reach an open one. Verify this at the fastest speeds using the getaway car's actual dimensions.
 
 Keep the road level beneath the tires. In the distance the asphalt rolls over a gentle crest, as if the city sits on a large sphere, and the lane markings sweep slightly left. Apply the same visible bend to the road, buildings, vehicles, obstacles and collectibles. Keep movement and collisions on the straight, flat gameplay road, with a level camera and upright HUD. At top speed, the crest should reveal which lanes are blocked in time to act.
 
@@ -57,6 +57,6 @@ The target is one playable getaway car on the existing endless street, a pursuin
 | Can players read the blocked lanes? | After the opening, they pick an open lane and reach it before the traffic arrives. |
 | Do lane changes feel responsive? | Each swipe moves the car one lane at once, and quick opposite swipes flow together. |
 | Is the harder line worth choosing? | With an easier route open, players sometimes take the harder one for the gem. |
-| Does the road hold up at speed? | Across several recycled sections, joins line up, props appear beyond the crest, and a reachable route remains visible. |
+| Does the road hold up at speed? | Across many recycled road tiles, joins line up, props appear beyond the crest, and a reachable route remains visible. |
 | Does the pursuit read without audio? | Players recognize when the cruiser gains ground and understand what caused a capture. |
 | Does retry reset the run? | After a crash the car starts again in the center lane, with the initial police gap and a fresh distance counter. |
