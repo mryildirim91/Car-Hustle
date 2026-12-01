@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace CarHustle.Gameplay
 {
@@ -41,12 +42,22 @@ namespace CarHustle.Gameplay
             public float RecognitionTime { get; set; } = 0.5f;
             [field: SerializeField, Tooltip("Seconds of slack before and after a vehicle is alongside.")]
             public float TimingMargin { get; set; } = 0.1f;
-            [field: SerializeField, Tooltip("Seconds from clearing one encounter to meeting the next: x is the least, y the most.")]
+            [field: SerializeField, Tooltip("Seconds from clearing one encounter to meeting the next as a run starts: x is the least, y the most.")]
             public Vector2 EncounterGap { get; set; } = new Vector2(1f, 1.6f);
+            [field: SerializeField, Tooltip("The Encounter Gap from Ramp Distance on. The two rows of a crossing are never put closer than the car can drive.")]
+            public Vector2 FinalEncounterGap { get; set; } = new Vector2(0.6f, 0.9f);
+            [field: SerializeField, Tooltip("Metres per second the car gains on traffic as a run starts: x is the least, y the most. A vehicle drives at the car's speed when it is reached minus this, or is parked if that is below 0.")]
+            public Vector2 ClosingSpeed { get; set; } = new Vector2(20f, 30f);
+            [field: SerializeField, Tooltip("The Closing Speed from Ramp Distance on. Higher values give less time to read the traffic.")]
+            public Vector2 FinalClosingSpeed { get; set; } = new Vector2(35f, 45f);
+            // The planner counts on this being at or below the car's start speed, so a parked vehicle always qualifies.
+            [field: SerializeField, Tooltip("The least speed at which the car gains on a vehicle, from when the vehicle appears until the car reaches it. At most the car's start speed; Closing Speed can't go below it.")]
+            public float MinClosingSpeed { get; set; } = 8f;
+            [field: FormerlySerializedAs("<GapRampDistance>k__BackingField")]
+            [field: SerializeField, Tooltip("Metres over which Encounter Gap and Closing Speed turn steadily into their final values. 0 uses the final ones from the start.")]
+            public float RampDistance { get; set; } = 1500f;
             [field: SerializeField, Tooltip("How far ahead of the car's front the player can tell which lane a vehicle is in.")]
             public float IdentificationDistance { get; set; } = 75f;
-            [field: SerializeField, Tooltip("Speed of the traffic: x is the least, y the most. Must stay below the car's start speed.")]
-            public Vector2 TrafficSpeed { get; set; } = Vector2.zero;
             [field: SerializeField, Tooltip("Seconds into the run at which the first vehicles are met.")]
             public float ClearStart { get; set; } = 1.5f;
             [field: SerializeField, Tooltip("Picked by weight among those unlocked at the distance where they are met.")]
@@ -115,8 +126,13 @@ namespace CarHustle.Gameplay
         private const float STEP_SECONDS = 0.02f;
         // In steps. Keeps a time that falls on a step from being rounded to the next one by float error.
         private const float STEP_TOLERANCE = 0.01f;
+        // Warning given on top of what a move needs, so one at the limit still works when each step is rounded against it.
+        private const float SPARE_WARNING_SECONDS = 2f * STEP_SECONDS;
         // Least room between two vehicles in one lane.
         private const float HEADWAY = 3f;
+        // Halvings in the search for a traffic speed the car gains on from the spawn. The result is at most 1/1024 of the
+        // uncapped speed below the true cap, which only makes the car gain a little faster.
+        private const int SPEED_SEARCH_STEPS = 10;
 
         private readonly Settings _settings;
         private readonly Runner _runner;
@@ -124,6 +140,8 @@ namespace CarHustle.Gameplay
         private readonly float _spawnDistance;
         private readonly float _recycleDistance;
         private readonly System.Random _random;
+        // The least time between the rows of a crossing in which the car can get across.
+        private readonly float _leastCrossingGap;
 
         // Planned vehicles that can still matter to the route check.
         private readonly List<Vehicle> _vehicles = new List<Vehicle>(16);
@@ -136,7 +154,7 @@ namespace CarHustle.Gameplay
         private float _secondBeatGap;
         private readonly int[] _blockedLanes = new int[MAX_BEATS];
         private readonly int[,] _models = new int[MAX_BEATS, LANE_COUNT];
-        private readonly float[,] _speeds = new float[MAX_BEATS, LANE_COUNT];
+        private readonly float[] _closingSpeeds = new float[MAX_BEATS];
 
         // The last encounter: when it starts blocking, and where the car can be then and once it is cleared.
         private bool _hasPlanned;
@@ -168,13 +186,19 @@ namespace CarHustle.Gameplay
             _random = seed == 0 ? new System.Random() : new System.Random(seed);
             _reactionSteps = CeilStep(settings.ReactionTime);
             _changeSteps = CeilStep(runner.LaneChangeDuration);
+            // The two extra steps cover the route check rounding both rows toward each other.
+            _leastCrossingGap = 2f * settings.TimingMargin + settings.ReactionTime
+                + (LANE_COUNT - 1) * runner.LaneChangeDuration + 2f * STEP_SECONDS;
 
-            // The longest route check spans two encounters of two beats each, with the slowest possible passes.
-            float slowestClosingSpeed = Mathf.Min(runner.StartSpeed, runner.MaxSpeed) - settings.TrafficSpeed.y;
+            // The longest route check spans two encounters of two beats each, with the slowest possible passes. A vehicle
+            // is never slower than the car minus the picked closing speed, or parked, so this is the slowest closing.
+            float slowestClosingSpeed = Mathf.Min(Mathf.Min(settings.ClosingSpeed.x, settings.FinalClosingSpeed.x),
+                Mathf.Min(runner.StartSpeed, runner.MaxSpeed));
             float longestAlongside = (runner.Length + Mathf.Max(vehicleLengths)) / slowestClosingSpeed;
-            float longestEncounter = 2f * longestAlongside + settings.EncounterGap.y;
+            float longestGap = Mathf.Max(settings.EncounterGap.y, settings.FinalEncounterGap.y, _leastCrossingGap);
+            float longestEncounter = 2f * longestAlongside + longestGap;
             float longestWindow = settings.ReactionTime + settings.TimingMargin + settings.ClearStart
-                + 2f * longestEncounter + settings.EncounterGap.y + MAX_SHIFTS * SHIFT_SECONDS;
+                + 2f * longestEncounter + longestGap + MAX_SHIFTS * SHIFT_SECONDS;
             int capacity = CeilStep(longestWindow) + 4;
             _blockedBefore = new int[LANE_COUNT, capacity + 1];
             _reach = new bool[LANE_COUNT, capacity];
@@ -190,7 +214,9 @@ namespace CarHustle.Gameplay
         // never changed. A gap adds none, and is what remains when no maneuver can be placed.
         public ManeuverKind PlanNext(List<Vehicle> planned)
         {
-            float meetTime = _hasPlanned ? PlannedUntil + PickInRange(_settings.EncounterGap) : _settings.ClearStart;
+            float meetTime = _hasPlanned
+                ? PlannedUntil + PickInRange(GetEncounterGap(GetCarDistance(PlannedUntil)))
+                : _settings.ClearStart;
             float distance = GetCarDistance(meetTime);
             LastAttemptCount = 0;
 
@@ -202,7 +228,7 @@ namespace CarHustle.Gameplay
                     continue;
                 }
 
-                ChooseManeuver(kind);
+                ChooseManeuver(kind, distance);
                 for (int shift = 0; shift <= MAX_SHIFTS; shift++)
                 {
                     if (TryPlace(meetTime + shift * SHIFT_SECONDS, planned))
@@ -243,6 +269,19 @@ namespace CarHustle.Gameplay
             return anyLane;
         }
 
+        // Above this closing speed a move across two lanes can't be seen in time, so a crossing is never placed.
+        public static float GetHighestClosingSpeed(Settings settings, float laneChangeDuration)
+        {
+            return settings.IdentificationDistance / GetWarningNeeded(settings, laneChangeDuration, LANE_COUNT - 1);
+        }
+
+        // Seconds a vehicle must be identifiable before the meet: to recognise it, react and cross to an open lane.
+        private static float GetWarningNeeded(Settings settings, float laneChangeDuration, int lanesToCross)
+        {
+            return settings.RecognitionTime + settings.ReactionTime + settings.TimingMargin
+                + lanesToCross * laneChangeDuration + SPARE_WARNING_SECONDS;
+        }
+
         // Weighted pick among the maneuvers allowed at this distance; a gap when there is none.
         private ManeuverKind PickKind(float distance)
         {
@@ -280,8 +319,20 @@ namespace CarHustle.Gameplay
             return weight;
         }
 
+        private Vector2 GetEncounterGap(float distance)
+        {
+            return GetRamped(_settings.EncounterGap, _settings.FinalEncounterGap, distance);
+        }
+
+        // A range that moves from its opening values to its final ones as the run goes on.
+        private Vector2 GetRamped(Vector2 opening, Vector2 final, float distance)
+        {
+            float progress = _settings.RampDistance > 0f ? distance / _settings.RampDistance : 1f;
+            return Vector2.Lerp(opening, final, progress);
+        }
+
         // Makes the random choices of one maneuver. They are kept while its meet time is shifted.
-        private void ChooseManeuver(ManeuverKind kind)
+        private void ChooseManeuver(ManeuverKind kind, float distance)
         {
             _beatCount = 1;
             if (kind == ManeuverKind.Block)
@@ -301,11 +352,15 @@ namespace CarHustle.Gameplay
                 _beatCount = 2;
                 _blockedLanes[0] = ALL_LANES & ~(1 << openLane);
                 _blockedLanes[1] = ALL_LANES & ~(1 << (LANE_COUNT - 1 - openLane));
-                _secondBeatGap = PickInRange(_settings.EncounterGap);
+                // Shifting the meet moves both rows, so a gap too short to drive would have to drop the crossing.
+                _secondBeatGap = Mathf.Max(PickInRange(GetEncounterGap(distance)), _leastCrossingGap);
             }
 
             for (int beat = 0; beat < _beatCount; beat++)
             {
+                // Vehicles of one beat share a closing speed, and so a speed: they drive side by side and come into view
+                // together. The speed itself depends on the meet time, so it is worked out when the beat is placed.
+                _closingSpeeds[beat] = PickInRange(GetRamped(_settings.ClosingSpeed, _settings.FinalClosingSpeed, distance));
                 for (int lane = 0; lane < LANE_COUNT; lane++)
                 {
                     if (!HasLane(_blockedLanes[beat], lane))
@@ -316,7 +371,6 @@ namespace CarHustle.Gameplay
                     bool followsFirstBeat = beat > 0 && HasLane(_blockedLanes[0], lane);
                     int previousModel = followsFirstBeat ? _models[0, lane] : _lastInLane[lane]?.ModelIndex ?? -1;
                     _models[beat, lane] = PickModel(previousModel);
-                    _speeds[beat, lane] = PickInRange(_settings.TrafficSpeed);
                 }
             }
         }
@@ -349,14 +403,14 @@ namespace CarHustle.Gameplay
         {
             System.Array.Copy(_lastInLane, _candidateLastInLane, LANE_COUNT);
             clearTime = meetTime;
+            // The car is held to these lanes by the traffic before until confinedUntil. After that it may drift anywhere.
             int fromLanes = _clearLanes;
+            float confinedUntil = PlannedUntil;
             for (int beat = 0; beat < _beatCount; beat++)
             {
                 float beatTime = beat == 0 ? meetTime : clearTime + _secondBeatGap;
                 int openLanes = ALL_LANES & ~_blockedLanes[beat];
-                // The player has to see which lane is blocked, react and cross to an open one.
-                float warningNeeded = _settings.RecognitionTime + _settings.ReactionTime + _settings.TimingMargin
-                    + GetMostLanesToCross(fromLanes, openLanes) * _runner.LaneChangeDuration;
+                float speed = GetTrafficSpeed(_closingSpeeds[beat], beatTime);
                 for (int lane = 0; lane < LANE_COUNT; lane++)
                 {
                     if (!HasLane(_blockedLanes[beat], lane))
@@ -364,7 +418,7 @@ namespace CarHustle.Gameplay
                         continue;
                     }
 
-                    Vehicle vehicle = CreateVehicle(lane, _models[beat, lane], _speeds[beat, lane], beatTime);
+                    Vehicle vehicle = CreateVehicle(lane, _models[beat, lane], speed, beatTime);
                     if (_candidateLastInLane[lane] is Vehicle follower && !KeepsHeadway(follower, vehicle))
                     {
                         // Drive on as a platoon: at one speed, the room between the two stays what it is at the meet.
@@ -375,7 +429,14 @@ namespace CarHustle.Gameplay
                         }
                     }
 
+                    // The player has to see which lane is blocked, react and cross to an open one. Closing speed is
+                    // highest at the meet, so knownTime is never earlier than the real one: the safe side, since a later
+                    // time is more likely to count the car as free to be in any lane.
                     float closingSpeed = GetCarSpeed(beatTime) - vehicle.Speed;
+                    float knownTime = beatTime - _settings.IdentificationDistance / closingSpeed + _settings.RecognitionTime;
+                    int lanesWhenKnown = knownTime <= confinedUntil ? fromLanes : ALL_LANES;
+                    float warningNeeded = GetWarningNeeded(_settings, _runner.LaneChangeDuration,
+                        GetMostLanesToCross(lanesWhenKnown, openLanes));
                     if (closingSpeed * warningNeeded > _settings.IdentificationDistance)
                     {
                         return false;
@@ -387,6 +448,7 @@ namespace CarHustle.Gameplay
                 }
 
                 fromLanes = openLanes;
+                confinedUntil = clearTime;
             }
 
             return true;
@@ -398,6 +460,66 @@ namespace CarHustle.Gameplay
             float alongside = (_runner.Length + _vehicleLengths[model]) / (GetCarSpeed(meetTime) - speed);
             return new Vehicle(lane, model, speed, meetTime, GetCarDistance(meetTime),
                 meetTime - _settings.TimingMargin, meetTime + alongside + _settings.TimingMargin);
+        }
+
+        // The car's speed at the meet minus the closing speed, or parked. While the car speeds up it is slower before the
+        // meet, so a vehicle that would still be faster than it when it spawns is slowed until the car gains on it.
+        private float GetTrafficSpeed(float closingSpeed, float meetTime)
+        {
+            float speed = Mathf.Max(0f, GetCarSpeed(meetTime) - closingSpeed);
+            if (IsGainedOnFromSpawn(speed, meetTime))
+            {
+                return speed;
+            }
+
+            // A slower vehicle is gained on sooner, so the answer lies between parked and this speed. Parked always passes
+            // while Min Closing Speed is at or below the car's start speed (see its tooltip).
+            float low = 0f;
+            float high = speed;
+            for (int step = 0; step < SPEED_SEARCH_STEPS; step++)
+            {
+                float middle = (low + high) * 0.5f;
+                if (IsGainedOnFromSpawn(middle, meetTime))
+                {
+                    low = middle;
+                }
+                else
+                {
+                    high = middle;
+                }
+            }
+
+            return low;
+        }
+
+        // True when the car is at least Min Closing Speed faster than a vehicle of this speed from its spawn to the meet.
+        // The car only gets faster, so that holds if the vehicle is still beyond spawn range when the car reaches
+        // speed + Min Closing Speed.
+        private bool IsGainedOnFromSpawn(float speed, float meetTime)
+        {
+            float neededSpeed = speed + _settings.MinClosingSpeed;
+            if (GetCarSpeed(0f) >= neededSpeed)
+            {
+                return true;
+            }
+
+            if (neededSpeed > _runner.MaxSpeed)
+            {
+                return false;
+            }
+
+            // PlayerCar.GetForwardSpeed solved for distance.
+            float neededDistance = (neededSpeed - _runner.StartSpeed) / (_runner.MaxSpeed - _runner.StartSpeed)
+                * _runner.SpeedRampDistance;
+            float neededTime = PlayerCar.GetTravelTime(neededDistance, _runner.StartSpeed, _runner.MaxSpeed,
+                _runner.SpeedRampDistance);
+            if (neededTime >= meetTime)
+            {
+                return false;
+            }
+
+            float room = GetCarDistance(meetTime) - neededDistance - speed * (meetTime - neededTime);
+            return room >= _spawnDistance;
         }
 
         // The follower is the one met first, so it is behind the leader on the road.

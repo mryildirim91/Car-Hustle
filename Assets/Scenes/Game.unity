@@ -149,9 +149,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9e709ff38ed7b40d0b415c8e5c60f5fb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ElephantRunner
-  _forwardSpeed: 20
-  _maxForwardSpeed: 25
-  _speedRampDistance: 1500
+  _forwardSpeed: 50
+  _maxForwardSpeed: 150
+  _speedRampDistance: 3000
   _laneWidth: 4
   _laneChangeDuration: 0.2
   _swipeThreshold: 0.06
@@ -353,19 +353,40 @@ MonoBehaviour:
   - {fileID: 416735578693130273, guid: bc12195dd11f44c378b3d4b839d6366f, type: 3}
   - {fileID: 6737039193059363419, guid: c1151e43bfd35425e8b50ddfc94c2469, type: 3}
   - {fileID: 8182437192041067786, guid: f8ac90115f7bb4b399ca8f242c38f34e, type: 3}
-  _spawnDistance: 160
+  - {fileID: 4459868248119756284, guid: 413cff0fe06564f648d49045cd0e0bff, type: 3}
+  - {fileID: 7905222222386552479, guid: 8f76da2c5750d4098a88a6afeb9bdb9a, type: 3}
+  - {fileID: 6100778130830010497, guid: 6d58baa1bffb147108bac50c1db17de4, type: 3}
+  - {fileID: 644627143255701172, guid: ec0725f51608f450e92d07f8a7c36184, type: 3}
+  - {fileID: 7418737842071548362, guid: a6033fc951d084301818d62833f5443f, type: 3}
+  - {fileID: 5175928201047866950, guid: 0a213b7fd9572419b93356fdd496da35, type: 3}
+  - {fileID: 7892173852318128771, guid: a621477bf07cf41e39144c74e79be966, type: 3}
+  - {fileID: 3509171345754237293, guid: c3000e0f649e44f668cc1c5e84f5d12c, type: 3}
+  - {fileID: 6678419258952601976, guid: 214c680f97406478da54ac6bdc5ecb55, type: 3}
+  - {fileID: 5691247970943545332, guid: a6c407ed20d5e4af8a57b262f0536efb, type: 3}
+  - {fileID: 6732707972666817012, guid: e7f183eba6801484ba34053924d7dbff, type: 3}
+  - {fileID: 2771982633939452563, guid: 57588f0377c934e65bd38dcfce0e81bc, type: 3}
+  - {fileID: 8590610245547602962, guid: b2f27b97f7ce14910b5b34bd928d98e6, type: 3}
+  - {fileID: 1066727570013511506, guid: 39400ea12b8d54f5bbded38e46c8f67a, type: 3}
+  - {fileID: 7988015498016175160, guid: 3d84a0233ff794b789364ef0a9055e11, type: 3}
+  - {fileID: 2334221782602914761, guid: e45fc9ab7726b425d9c51143eccc7329, type: 3}
+  - {fileID: 3619798095217963828, guid: 118f25c71da364ce49d0d3faa8b07958, type: 3}
+  - {fileID: 3753423176137341025, guid: 487de1ad400944b85a6bc765b36bcaa8, type: 3}
+  _spawnDistance: 200
   _recycleBehindDistance: 25
-  _planAhead: 20
-  _minClosingSpeed: 8
+  _planAhead: 50
   _seed: 0
   _planning:
-    <ReactionTime>k__BackingField: 0.2
-    <RecognitionTime>k__BackingField: 0.5
+    <ReactionTime>k__BackingField: 0.1
+    <RecognitionTime>k__BackingField: 0.2
     <TimingMargin>k__BackingField: 0.1
-    <EncounterGap>k__BackingField: {x: 1, y: 1.6}
+    <EncounterGap>k__BackingField: {x: 0.05, y: 0.1}
+    <FinalEncounterGap>k__BackingField: {x: 0.3, y: 0.5}
+    <ClosingSpeed>k__BackingField: {x: 20, y: 30}
+    <FinalClosingSpeed>k__BackingField: {x: 35, y: 45}
+    <MinClosingSpeed>k__BackingField: 8
+    <RampDistance>k__BackingField: 1500
     <IdentificationDistance>k__BackingField: 75
-    <TrafficSpeed>k__BackingField: {x: 0, y: 0}
-    <ClearStart>k__BackingField: 1.5
+    <ClearStart>k__BackingField: 3
     <Maneuvers>k__BackingField:
     - <Kind>k__BackingField: 1
       <UnlockDistance>k__BackingField: 0
@@ -376,6 +397,7 @@ MonoBehaviour:
     - <Kind>k__BackingField: 3
       <UnlockDistance>k__BackingField: 400
       <Weight>k__BackingField: 1
+  _calibration: 0
 --- !u!4 &82185645
 Transform:
   m_ObjectHideFlags: 0
@@ -546,9 +568,9 @@ MonoBehaviour:
   _height: 8.5
   _distanceBehind: 10
   _lateralFollow: 0.7
-  _curveFlatDistance: 7
-  _curveDropAt100m: 9
-  _curveLeftShiftAt100m: 3
+  _curveFlatDistance: 5
+  _curveDropAt100m: 5
+  _curveLeftShiftAt100m: 5
   _cullingPadding: 3
 --- !u!45 &330585549
 Skybox:
@@ -867,6 +889,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2300010, guid: fb4e4d398b78d4d788daf6f73b8da0e4, type: 3}
+      propertyPath: m_CastShadows
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
@@ -1072,32 +1098,35 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5ab80f423139047cb9424826d690701d, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ZooEscape.Gameplay.StreetGenerator
-  _runner: {fileID: 39005821}
   _camera: {fileID: 330585546}
-  _openingSections: []
-  _sections: []
   _roadTile: {fileID: 1389505958122976841, guid: 562134aa9f960471b9b182a9d104c0bc, type: 3}
   _roadTileLength: 24
   _roadsideBlocks:
   - {fileID: 542937995174265666, guid: aab20da09e39e4d339f7931999d4a776, type: 3}
-  _buildings:
-  - {fileID: 100000, guid: f93e457da715e4a099679f602007dea3, type: 3}
-  - {fileID: 100004, guid: eaddedfee8e44441a9f5111474d8baf8, type: 3}
-  - {fileID: 100000, guid: ba78b08f3c1c441e7948d620d565b0eb, type: 3}
-  - {fileID: 100000, guid: 8b6a44f34a65c42dcb0c87b7c9fc089a, type: 3}
-  - {fileID: 100000, guid: 3c37755b85c734f92a85adc38d0e252a, type: 3}
-  - {fileID: 100000, guid: 0aaf9179aed9b4ee98bdd9dfd47177c3, type: 3}
-  - {fileID: 100000, guid: a1cf4aadedcd248668b0967575f56594, type: 3}
-  - {fileID: 100000, guid: 7a33637cfb173de498c22a60a0d3df4a, type: 3}
-  - {fileID: 100000, guid: 66ea89aaf8df44a42a437bf309325de4, type: 3}
-  - {fileID: 100000, guid: 5163751b560ee5345be58ab0867d39e8, type: 3}
-  - {fileID: 100000, guid: f9828ee4d69188946a4ca1d60e8e6e1d, type: 3}
-  - {fileID: 100000, guid: 8643f5dbacc76534c8ceaebeab4831c0, type: 3}
-  - {fileID: 100000, guid: 189e5070a3c034e6c8eb2a4ad6db3f20, type: 3}
-  - {fileID: 100000, guid: a100d3ace2a27453f810e772514c1423, type: 3}
-  - {fileID: 100000, guid: 8e521f02658324abbab69a55bd759586, type: 3}
-  - {fileID: 100000, guid: adbfb0ea6b00f4db69fc5b63bad03272, type: 3}
-  - {fileID: 100000, guid: fec3029f457f84b1399b050a4d1a5258, type: 3}
+  _buildingSets:
+  - <Buildings>k__BackingField:
+    - {fileID: 100000, guid: f93e457da715e4a099679f602007dea3, type: 3}
+    - {fileID: 100004, guid: eaddedfee8e44441a9f5111474d8baf8, type: 3}
+    - {fileID: 100000, guid: ba78b08f3c1c441e7948d620d565b0eb, type: 3}
+    - {fileID: 100000, guid: 8b6a44f34a65c42dcb0c87b7c9fc089a, type: 3}
+  - <Buildings>k__BackingField:
+    - {fileID: 100000, guid: 3c37755b85c734f92a85adc38d0e252a, type: 3}
+    - {fileID: 100000, guid: 0aaf9179aed9b4ee98bdd9dfd47177c3, type: 3}
+    - {fileID: 100000, guid: a1cf4aadedcd248668b0967575f56594, type: 3}
+  - <Buildings>k__BackingField:
+    - {fileID: 100000, guid: 7a33637cfb173de498c22a60a0d3df4a, type: 3}
+    - {fileID: 100000, guid: 66ea89aaf8df44a42a437bf309325de4, type: 3}
+  - <Buildings>k__BackingField:
+    - {fileID: 100000, guid: 5163751b560ee5345be58ab0867d39e8, type: 3}
+    - {fileID: 100000, guid: f9828ee4d69188946a4ca1d60e8e6e1d, type: 3}
+    - {fileID: 100000, guid: 8643f5dbacc76534c8ceaebeab4831c0, type: 3}
+  - <Buildings>k__BackingField:
+    - {fileID: 100000, guid: 189e5070a3c034e6c8eb2a4ad6db3f20, type: 3}
+    - {fileID: 100000, guid: a100d3ace2a27453f810e772514c1423, type: 3}
+    - {fileID: 100000, guid: 8e521f02658324abbab69a55bd759586, type: 3}
+  - <Buildings>k__BackingField:
+    - {fileID: 100000, guid: adbfb0ea6b00f4db69fc5b63bad03272, type: 3}
+    - {fileID: 100000, guid: fec3029f457f84b1399b050a4d1a5258, type: 3}
   _trees:
   - {fileID: 100000, guid: 42db457c5ec4849fba8bbd284363367e, type: 3}
   - {fileID: 100002, guid: 4ab3920a2fa8040ef8961a6a59ad8b0c, type: 3}
@@ -1131,7 +1160,14 @@ MonoBehaviour:
   _emptyTreeSlotChance: 0.2
   _streetlightLineX: 8.7
   _streetlightSpacing: 30
-  _reactionTime: 0.2
+  _leftBlocks:
+    <Size>k__BackingField: {x: 3, y: 6}
+    <Break>k__BackingField: {x: 0, y: 14}
+    <BuildingGap>k__BackingField: {x: 0, y: 1.5}
+  _rightBlocks:
+    <Size>k__BackingField: {x: 3, y: 6}
+    <Break>k__BackingField: {x: 0, y: 14}
+    <BuildingGap>k__BackingField: {x: 0, y: 1.5}
 --- !u!4 &1877828069
 Transform:
   m_ObjectHideFlags: 0

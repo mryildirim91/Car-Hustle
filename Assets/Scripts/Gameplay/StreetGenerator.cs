@@ -6,8 +6,29 @@ namespace CarHustle.Gameplay
 {
     public class StreetGenerator : MonoBehaviour
     {
+        // Buildings that look right next to each other.
+        [System.Serializable]
+        private class BuildingSet
+        {
+            [field: SerializeField, Tooltip("Their fronts must face +x. List each building once, in one set only, or it can stand next to itself.")]
+            public GameObject[] Buildings { get; private set; }
+        }
+
+        // How one side of the street is cut into city blocks.
+        [System.Serializable]
+        private class BlockSettings
+        {
+            [field: SerializeField, Tooltip("Buildings in one block: x is the least, y the most.")]
+            public Vector2Int Size { get; private set; } = new Vector2Int(3, 6);
+            [field: SerializeField, Tooltip("Metres of side street or plaza after a block: x is the least, y the most.")]
+            public Vector2 Break { get; private set; } = new Vector2(0f, 14f);
+            [field: SerializeField, Tooltip("Metres between two buildings of one block: x is the least, y the most.")]
+            public Vector2 BuildingGap { get; private set; } = new Vector2(0f, 1.5f);
+        }
+
         private const int PREWARM_PER_ROADSIDE_BLOCK = 3;
-        private const int PREWARM_PER_BUILDING = 1;
+        // A city block draws from a few buildings only, so it often shows the same one twice.
+        private const int PREWARM_PER_BUILDING = 2;
         private const int PREWARM_PER_TREE = 3;
         private const int PREWARM_PER_STREETLIGHT = 3;
         private const int PREWARM_PER_PROP = 1;
@@ -20,8 +41,8 @@ namespace CarHustle.Gameplay
         [SerializeField] private float _roadTileLength = 24f;
         [Tooltip("Blocks of fixed length with content at |x| >= 8 on both sides. May stay empty until they are authored.")]
         [SerializeField] private GameObject[] _roadsideBlocks;
-        [Tooltip("Picked at random, independently for each side. Their fronts must face +x.")]
-        [SerializeField] private GameObject[] _buildings;
+        [Tooltip("Each city block picks one set and draws only from it, independently for each side. May stay empty.")]
+        [SerializeField] private BuildingSet[] _buildingSets;
         [Tooltip("Picked at random, independently for each side, and turned to a random angle. Their pivot must be on the trunk.")]
         [SerializeField] private GameObject[] _trees;
         [Tooltip("Placed at even steps on both sides. Its arm must point to +x, toward the road from the left. May stay empty.")]
@@ -50,6 +71,10 @@ namespace CarHustle.Gameplay
         [SerializeField] private float _streetlightLineX = 9f;
         [Tooltip("Distance between two streetlights on one side. A multiple of the tree spacing keeps every pole between two tree slots. Read when Play starts.")]
         [SerializeField] private float _streetlightSpacing = 24f;
+
+        [Header("City Blocks")]
+        [SerializeField] private BlockSettings _leftBlocks = new BlockSettings();
+        [SerializeField] private BlockSettings _rightBlocks = new BlockSettings();
 
         private PieceStream _road;
         private readonly List<PieceStream> _roadsideStreams = new List<PieceStream>();
@@ -123,7 +148,6 @@ namespace CarHustle.Gameplay
         private bool BuildRoadsideStreams()
         {
             if (HasEmptySlot(_roadsideBlocks, nameof(_roadsideBlocks))
-                || HasEmptySlot(_buildings, nameof(_buildings))
                 || HasEmptySlot(_trees, nameof(_trees))
                 || HasEmptySlot(_streetlightProps, nameof(_streetlightProps))
                 || HasEmptySlot(_treeProps, nameof(_treeProps)))
@@ -145,7 +169,7 @@ namespace CarHustle.Gameplay
                     Quaternion.identity, _spawnAheadDistance, PREWARM_PER_ROADSIDE_BLOCK));
             }
 
-            if (_buildings.Length > 0 && !AddBuildingStreams())
+            if (_buildingSets.Length > 0 && !AddBuildingStreams())
             {
                 return false;
             }
@@ -223,16 +247,45 @@ namespace CarHustle.Gameplay
         // building line and the near end on the cursor. The right side is turned 180 degrees, which maps (x, z) to (-x, -z).
         private bool AddBuildingStreams()
         {
-            var lengths = new float[_buildings.Length];
-            var leftOffsets = new Vector3[_buildings.Length];
-            var rightOffsets = new Vector3[_buildings.Length];
-            for (int i = 0; i < _buildings.Length; i++)
+            if (!AreBlockSettingsValid(_leftBlocks, nameof(_leftBlocks))
+                || !AreBlockSettingsValid(_rightBlocks, nameof(_rightBlocks)))
             {
-                Bounds bounds = GetModelBounds(_buildings[i]);
+                return false;
+            }
+
+            // All sets in one array: set i runs from setStarts[i] up to, not including, setStarts[i + 1].
+            var buildings = new List<GameObject>();
+            var setStarts = new int[_buildingSets.Length + 1];
+            for (int i = 0; i < _buildingSets.Length; i++)
+            {
+                GameObject[] set = _buildingSets[i].Buildings;
+                string setName = $"{nameof(_buildingSets)} element {i}";
+                if (set.Length == 0)
+                {
+                    Debug.LogError($"{setName} has no buildings on {gameObject.name}", this);
+                    return false;
+                }
+
+                if (HasEmptySlot(set, setName))
+                {
+                    return false;
+                }
+
+                buildings.AddRange(set);
+                setStarts[i + 1] = buildings.Count;
+            }
+
+            GameObject[] prefabs = buildings.ToArray();
+            var lengths = new float[prefabs.Length];
+            var leftOffsets = new Vector3[prefabs.Length];
+            var rightOffsets = new Vector3[prefabs.Length];
+            for (int i = 0; i < prefabs.Length; i++)
+            {
+                Bounds bounds = GetModelBounds(prefabs[i]);
                 if (bounds.size.z <= 0f)
                 {
                     // A zero length would make the spawn loop in Update never end.
-                    Debug.LogError($"Building '{_buildings[i].name}' has no mesh on {gameObject.name}", this);
+                    Debug.LogError($"Building '{prefabs[i].name}' has no mesh on {gameObject.name}", this);
                     return false;
                 }
 
@@ -242,10 +295,26 @@ namespace CarHustle.Gameplay
             }
 
             // Buildings cast no shadows: theirs are large enough to darken the road and hide obstacles.
-            _roadsideStreams.Add(new PieceStream(transform, _buildings, lengths, leftOffsets, Quaternion.identity,
-                _buildingSpawnAheadDistance, PREWARM_PER_BUILDING, disableShadowCasting: true));
-            _roadsideStreams.Add(new PieceStream(transform, _buildings, lengths, rightOffsets, Quaternion.Euler(0f, 180f, 0f),
-                _buildingSpawnAheadDistance, PREWARM_PER_BUILDING, disableShadowCasting: true));
+            _roadsideStreams.Add(new PieceStream(transform, prefabs, lengths, leftOffsets, Quaternion.identity,
+                _buildingSpawnAheadDistance, PREWARM_PER_BUILDING, disableShadowCasting: true,
+                blocks: _leftBlocks, setStarts: setStarts));
+            _roadsideStreams.Add(new PieceStream(transform, prefabs, lengths, rightOffsets, Quaternion.Euler(0f, 180f, 0f),
+                _buildingSpawnAheadDistance, PREWARM_PER_BUILDING, disableShadowCasting: true,
+                blocks: _rightBlocks, setStarts: setStarts));
+            return true;
+        }
+
+        private bool AreBlockSettingsValid(BlockSettings blocks, string fieldName)
+        {
+            // An empty block could never be filled, and a negative length would push buildings into each other.
+            if (blocks.Size.x < 1 || blocks.Size.y < blocks.Size.x
+                || blocks.Break.x < 0f || blocks.Break.y < blocks.Break.x
+                || blocks.BuildingGap.x < 0f || blocks.BuildingGap.y < blocks.BuildingGap.x)
+            {
+                Debug.LogError($"{fieldName} on {gameObject.name} needs x <= y in every range, a Size of at least 1 "
+                    + "and no negative Break or Building Gap", this);
+                return false;
+            }
             return true;
         }
 
@@ -317,15 +386,22 @@ namespace CarHustle.Gameplay
             private readonly bool _disableShadowCasting;
             private readonly bool _randomYaw;
             private readonly float _emptyChance;
+            // Both null unless the stream is laid in city blocks.
+            private readonly BlockSettings _blocks;
+            private readonly int[] _setStarts;
             private readonly List<GameObject>[] _pools;
             private readonly Queue<ActivePiece> _active = new Queue<ActivePiece>();
             private int _previousRandomIndex = -1;
             private bool _previousSlotEmpty;
+            private int _setIndex = -1;
+            private int _piecesLeftInBlock;
 
             public PieceStream(Transform parent, GameObject[] prefabs, float[] lengths, Vector3[] offsets, Quaternion rotation,
                 float spawnAheadDistance, int prewarmCount, bool disableShadowCasting = false,
-                bool randomYaw = false, float emptyChance = 0f)
+                bool randomYaw = false, float emptyChance = 0f, BlockSettings blocks = null, int[] setStarts = null)
             {
+                _blocks = blocks;
+                _setStarts = setStarts;
                 SpawnAheadDistance = spawnAheadDistance;
                 _parent = parent;
                 _prefabs = prefabs;
@@ -354,6 +430,12 @@ namespace CarHustle.Gameplay
             // but never two in a row.
             public void PlaceRandom()
             {
+                if (_blocks != null)
+                {
+                    PlaceInBlock();
+                    return;
+                }
+
                 if (_emptyChance > 0f && !_previousSlotEmpty && Random.value < _emptyChance)
                 {
                     // Only equal-length streams leave gaps, so any prefab's length is the slot length.
@@ -389,6 +471,30 @@ namespace CarHustle.Gameplay
 
                 Cursor += _lengths[prefabIndex];
                 _active.Enqueue(new ActivePiece(instance, prefabIndex, Cursor));
+            }
+
+            // One piece from the block's set, then the space to the next one: a gap inside the block, a break after its
+            // last piece. Neither a set nor a piece is picked twice in a row, unless it is the only one.
+            private void PlaceInBlock()
+            {
+                if (_piecesLeftInBlock == 0)
+                {
+                    _setIndex = PickIndex(_setStarts.Length - 1, _setIndex);
+                    // Clamped here and below because edits made during Play skip the check in Awake.
+                    _piecesLeftInBlock = Mathf.Max(1, Random.Range(_blocks.Size.x, _blocks.Size.y + 1));
+                }
+
+                int first = _setStarts[_setIndex];
+                int count = _setStarts[_setIndex + 1] - first;
+                // Outside 0..count - 1 when the previous pick came from another set, so all of this one is free.
+                int previous = _previousRandomIndex - first;
+                _previousRandomIndex = first + PickIndex(count, previous >= 0 && previous < count ? previous : -1);
+                Place(_previousRandomIndex);
+
+                _piecesLeftInBlock--;
+                Vector2 space = _piecesLeftInBlock > 0 ? _blocks.BuildingGap : _blocks.Break;
+                // A negative space could walk the cursor back and keep the spawn loop in Update from ending.
+                Cursor += Mathf.Max(0f, Random.Range(space.x, space.y));
             }
 
             // Pieces are placed in z order, so the front of the queue is always the oldest.

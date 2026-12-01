@@ -51,7 +51,7 @@ namespace CarHustle.Tests.Editor
                 CreateBlock(CENTER_LANE, nextStart, nextStart + 1f)
             };
 
-            bool hasRoute = CreatePlanner(16f, 16f, Vector2.zero, 1)
+            bool hasRoute = CreateParkedPlanner(16f, 16f, 1)
                 .HasRoute(vehicles, 1 << LEFT_LANE, 1f, 2f, nextStart + 1f);
 
             Assert.AreEqual(expected, hasRoute);
@@ -70,7 +70,7 @@ namespace CarHustle.Tests.Editor
                 CreateBlock(CENTER_LANE, nextStart, nextStart + 1f)
             };
 
-            bool hasRoute = CreatePlanner(16f, 16f, Vector2.zero, 1)
+            bool hasRoute = CreateParkedPlanner(16f, 16f, 1)
                 .HasRoute(vehicles, 1 << LEFT_LANE, 1f, 2f, nextStart + 1f);
 
             Assert.AreEqual(expected, hasRoute);
@@ -78,16 +78,18 @@ namespace CarHustle.Tests.Editor
 
         // Checks each plan as a whole, unlike the planner's short windows: from every lane the car can be in once an
         // encounter is cleared, there is a way on to the end of the plan.
-        [TestCase(20f, 20f, 0f, 0f)]
-        [TestCase(20f, 35f, 0f, 0f)]
-        [TestCase(35f, 35f, 0f, 0f)]
-        [TestCase(20f, 35f, 4f, 12f)]
+        // Closing at the car's top speed leaves every vehicle parked.
+        [TestCase(20f, 20f, 20f, 20f, 20f, 20f)]
+        [TestCase(20f, 35f, 35f, 35f, 35f, 35f)]
+        [TestCase(35f, 35f, 35f, 35f, 35f, 35f)]
+        [TestCase(20f, 35f, 8f, 16f, 23f, 31f)]
         public void PlanNext_AlwaysLeavesARouteWithinTheAttemptBound(float startSpeed, float maxSpeed,
-            float slowestTraffic, float fastestTraffic)
+            float slowestClosing, float fastestClosing, float slowestFinalClosing, float fastestFinalClosing)
         {
             for (int seed = 1; seed <= 20; seed++)
             {
-                TrafficPlanner planner = CreatePlanner(startSpeed, maxSpeed, new Vector2(slowestTraffic, fastestTraffic), seed);
+                TrafficPlanner planner = CreatePlanner(startSpeed, maxSpeed, new Vector2(slowestClosing, fastestClosing),
+                    new Vector2(slowestFinalClosing, fastestFinalClosing), seed);
                 var vehicles = new List<TrafficPlanner.Vehicle>();
                 var clearSteps = new List<int>();
                 for (int call = 0; call < 100; call++)
@@ -104,13 +106,19 @@ namespace CarHustle.Tests.Editor
         }
 
         // A driver that only knows the vehicles it has had time to identify and react to, over 20 km.
-        [TestCase(0f, 0f)]
-        [TestCase(4f, 12f)]
-        public void PlanNext_CanBeDrivenByWhatThePlayerCanSee(float slowestTraffic, float fastestTraffic)
+        [TestCase(20f, 35f, 35f, 35f, 35f, 35f)]
+        [TestCase(20f, 35f, 8f, 16f, 23f, 31f)]
+        // Closing just under the 60.5 m/s a two-lane move can be seen in time for: hardly any time to spare.
+        [TestCase(30f, 70f, 20f, 30f, 55f, 60f)]
+        // A car far faster than the traffic could be identified at if it were parked.
+        [TestCase(30f, 150f, 20f, 30f, 35f, 45f)]
+        public void PlanNext_CanBeDrivenByWhatThePlayerCanSee(float startSpeed, float maxSpeed, float slowestClosing,
+            float fastestClosing, float slowestFinalClosing, float fastestFinalClosing)
         {
             for (int seed = 1; seed <= 50; seed++)
             {
-                DriveTwentyKilometres(new Vector2(slowestTraffic, fastestTraffic), seed);
+                DriveTwentyKilometres(startSpeed, maxSpeed, new Vector2(slowestClosing, fastestClosing),
+                    new Vector2(slowestFinalClosing, fastestFinalClosing), seed);
             }
         }
 
@@ -119,7 +127,7 @@ namespace CarHustle.Tests.Editor
         {
             for (int seed = 1; seed <= 20; seed++)
             {
-                TrafficPlanner planner = CreatePlanner(20f, 35f, new Vector2(4f, 12f), seed);
+                TrafficPlanner planner = CreatePlanner(20f, 35f, new Vector2(8f, 16f), new Vector2(23f, 31f), seed);
                 var vehicles = new List<TrafficPlanner.Vehicle>();
                 for (int call = 0; call < 200; call++)
                 {
@@ -167,7 +175,7 @@ namespace CarHustle.Tests.Editor
         [Test]
         public void PlanNext_BlocksALaneForAsLongAsTheCarIsAlongside()
         {
-            TrafficPlanner planner = CreatePlanner(20f, 35f, new Vector2(4f, 12f), 1);
+            TrafficPlanner planner = CreatePlanner(20f, 35f, new Vector2(8f, 16f), new Vector2(23f, 31f), 1);
             var vehicles = new List<TrafficPlanner.Vehicle>();
             for (int call = 0; call < 100; call++)
             {
@@ -184,11 +192,24 @@ namespace CarHustle.Tests.Editor
             }
         }
 
-        private static TrafficPlanner CreatePlanner(float startSpeed, float maxSpeed, Vector2 trafficSpeed, int seed)
+        private static TrafficPlanner CreatePlanner(float startSpeed, float maxSpeed, Vector2 closingSpeed,
+            Vector2 finalClosingSpeed, int seed)
         {
-            var settings = new TrafficPlanner.Settings { TrafficSpeed = trafficSpeed };
+            var settings = new TrafficPlanner.Settings
+            {
+                ClosingSpeed = closingSpeed,
+                FinalClosingSpeed = finalClosingSpeed,
+                MinClosingSpeed = 8f
+            };
             var runner = new TrafficPlanner.Runner(startSpeed, maxSpeed, RAMP_DISTANCE, CAR_LENGTH, LANE_CHANGE_DURATION);
             return new TrafficPlanner(settings, runner, VEHICLE_LENGTHS, SPAWN_DISTANCE, RECYCLE_DISTANCE, seed);
+        }
+
+        // Closing at the car's top speed leaves every vehicle parked.
+        private static TrafficPlanner CreateParkedPlanner(float startSpeed, float maxSpeed, int seed)
+        {
+            var closingSpeed = new Vector2(maxSpeed, maxSpeed);
+            return CreatePlanner(startSpeed, maxSpeed, closingSpeed, closingSpeed, seed);
         }
 
         // Only the lane and the two block times matter to the route check.
@@ -216,7 +237,7 @@ namespace CarHustle.Tests.Editor
                 }
             }
 
-            return CreatePlanner(speed, speed, Vector2.zero, 1)
+            return CreateParkedPlanner(speed, speed, 1)
                 .HasRoute(vehicles, 1 << LEFT_LANE, 2f - alongside, 2f, nextStart + alongside);
         }
 
@@ -266,14 +287,17 @@ namespace CarHustle.Tests.Editor
             }
         }
 
-        private static void DriveTwentyKilometres(Vector2 trafficSpeed, int seed)
+        private static void DriveTwentyKilometres(float startSpeed, float maxSpeed, Vector2 closingSpeed,
+            Vector2 finalClosingSpeed, int seed)
         {
             const float DISTANCE = 20000f;
             const float IDENTIFICATION_DISTANCE = 75f;
             // The default 0.5 s to recognise a vehicle and 0.2 s to react to it.
             const int NOTICE_STEPS = 35;
 
-            TrafficPlanner planner = CreatePlanner(20f, 35f, trafficSpeed, seed);
+            TrafficPlanner planner = CreatePlanner(startSpeed, maxSpeed, closingSpeed, finalClosingSpeed, seed);
+            // Planned but not on the road yet. While the car speeds up, a vehicle's planned path can start behind it.
+            var pending = new List<TrafficPlanner.Vehicle>();
             var onRoad = new List<TrafficPlanner.Vehicle>();
             var unseen = new List<TrafficPlanner.Vehicle>();
             var noticed = new List<(TrafficPlanner.Vehicle Vehicle, int KnownStep)>();
@@ -288,7 +312,7 @@ namespace CarHustle.Tests.Editor
             for (int step = 0; carZ < DISTANCE; step++)
             {
                 float time = step * STEP_SECONDS;
-                carZ = PlayerCar.GetDistanceAfterTime(time, 20f, 35f, RAMP_DISTANCE);
+                carZ = PlayerCar.GetDistanceAfterTime(time, startSpeed, maxSpeed, RAMP_DISTANCE);
                 while (planner.PlannedUntil < time + 20f)
                 {
                     added.Clear();
@@ -297,8 +321,26 @@ namespace CarHustle.Tests.Editor
                         crossings++;
                     }
 
-                    unseen.AddRange(added);
-                    onRoad.AddRange(added);
+                    pending.AddRange(added);
+                }
+
+                // Spawned as TrafficGenerator does: once within spawn range ahead, with the car faster than it.
+                float carSpeed = PlayerCar.GetForwardSpeed(carZ, startSpeed, maxSpeed, RAMP_DISTANCE);
+                for (int i = pending.Count - 1; i >= 0; i--)
+                {
+                    float ahead = pending[i].GetRearZ(time) - carZ;
+                    if (ahead <= SPAWN_DISTANCE && carSpeed > pending[i].Speed)
+                    {
+                        // Only the first encounters may already be in view as the run starts.
+                        if (step > 0 && ahead < IDENTIFICATION_DISTANCE)
+                        {
+                            Assert.Fail($"Seed {seed}: a vehicle appeared {ahead} m ahead at {carZ} m");
+                        }
+
+                        unseen.Add(pending[i]);
+                        onRoad.Add(pending[i]);
+                        pending.RemoveAt(i);
+                    }
                 }
 
                 for (int i = unseen.Count - 1; i >= 0; i--)
