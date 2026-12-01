@@ -15,7 +15,7 @@ namespace CarHustle.Gameplay
         [Header("Run")]
         [Tooltip("Start speed; it ramps up to Max Forward Speed over Speed Ramp Distance.")]
         [SerializeField] private float _forwardSpeed = 10f;
-        [Tooltip("Also the speed the street generator uses to check that every join leaves a reachable route.")]
+        [Tooltip("Top speed, held from Speed Ramp Distance on. While the street is built from sections, it also checks that every row and join can be passed at this speed.")]
         [SerializeField] private float _maxForwardSpeed = 16f;
         [SerializeField] private float _speedRampDistance = 1500f;
 
@@ -53,9 +53,13 @@ namespace CarHustle.Gameplay
         private float _endTime;
         private float _startZ;
 
+        // 0 is the left lane. Changes when a lane change starts, while the car is still crossing.
+        public int LaneIndex => _laneIndex;
         public float LaneWidth => _laneWidth;
         public float LaneChangeDuration => _laneChangeDuration;
+        public float StartForwardSpeed => _forwardSpeed;
         public float MaxForwardSpeed => _maxForwardSpeed;
+        public float SpeedRampDistance => _speedRampDistance;
         public float CarLength => _carCollider.size.z * _carCollider.transform.lossyScale.z;
         public float CarHalfWidth => _carCollider.size.x * 0.5f * _carCollider.transform.lossyScale.x;
 
@@ -137,6 +141,55 @@ namespace CarHustle.Gameplay
             }
 
             return Mathf.Lerp(startSpeed, maxSpeed, distance / rampDistance);
+        }
+
+        // Seconds to cover a distance at GetForwardSpeed, solved exactly instead of added up frame by frame.
+        // Both speeds must be positive.
+        public static float GetTravelTime(float distance, float startSpeed, float maxSpeed, float rampDistance)
+        {
+            if (rampDistance <= 0f)
+            {
+                return distance / maxSpeed;
+            }
+
+            if (distance > rampDistance)
+            {
+                float rampTime = GetTravelTime(rampDistance, startSpeed, maxSpeed, rampDistance);
+                return rampTime + (distance - rampDistance) / maxSpeed;
+            }
+
+            if (distance <= 0f || Mathf.Approximately(startSpeed, maxSpeed))
+            {
+                return distance / startSpeed;
+            }
+
+            // Speed grows linearly with distance (start + growth * distance), so the time is a logarithm.
+            // In double, because a float loses the result when the two speeds are close.
+            double growth = (maxSpeed - startSpeed) / (double)rampDistance;
+            return (float)(System.Math.Log(1.0 + growth * distance / startSpeed) / growth);
+        }
+
+        // The inverse of GetTravelTime.
+        public static float GetDistanceAfterTime(float time, float startSpeed, float maxSpeed, float rampDistance)
+        {
+            if (rampDistance <= 0f)
+            {
+                return time * maxSpeed;
+            }
+
+            float rampTime = GetTravelTime(rampDistance, startSpeed, maxSpeed, rampDistance);
+            if (time > rampTime)
+            {
+                return rampDistance + (time - rampTime) * maxSpeed;
+            }
+
+            if (time <= 0f || Mathf.Approximately(startSpeed, maxSpeed))
+            {
+                return time * startSpeed;
+            }
+
+            double growth = (maxSpeed - startSpeed) / (double)rampDistance;
+            return (float)(startSpeed * (System.Math.Exp(growth * time) - 1.0) / growth);
         }
 
         private void OnTriggerEnter(Collider other)

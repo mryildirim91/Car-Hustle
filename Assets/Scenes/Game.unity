@@ -149,8 +149,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9e709ff38ed7b40d0b415c8e5c60f5fb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ElephantRunner
-  _forwardSpeed: 10
-  _maxForwardSpeed: 16
+  _forwardSpeed: 20
+  _maxForwardSpeed: 25
   _speedRampDistance: 1500
   _laneWidth: 4
   _laneChangeDuration: 0.2
