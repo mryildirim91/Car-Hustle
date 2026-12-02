@@ -5,7 +5,7 @@ using UnityEngine.Serialization;
 namespace CarHustle.Gameplay
 {
     // Plans traffic ahead of the car, one encounter at a time. Times are seconds on the run clock
-    // (PlayerCar.GetTravelTime of the distance driven), distances are metres from where the car's front started,
+    // (SpeedRamp.GetTravelTime of the distance driven), distances are metres from where the car's front started,
     // and a set of lanes is one bit per lane, bit 0 being the left one.
     public class TrafficPlanner
     {
@@ -71,18 +71,14 @@ namespace CarHustle.Gameplay
 
         public readonly struct Runner
         {
-            public Runner(float startSpeed, float maxSpeed, float speedRampDistance, float length, float laneChangeDuration)
+            public Runner(SpeedRamp speedRamp, float length, float laneChangeDuration)
             {
-                StartSpeed = startSpeed;
-                MaxSpeed = maxSpeed;
-                SpeedRampDistance = speedRampDistance;
+                SpeedRamp = speedRamp;
                 Length = length;
                 LaneChangeDuration = laneChangeDuration;
             }
 
-            public float StartSpeed { get; }
-            public float MaxSpeed { get; }
-            public float SpeedRampDistance { get; }
+            public SpeedRamp SpeedRamp { get; }
             public float Length { get; }
             public float LaneChangeDuration { get; }
         }
@@ -116,18 +112,14 @@ namespace CarHustle.Gameplay
             }
         }
 
-        private const int LANE_COUNT = 3;
-        private const int CENTER_LANE_INDEX = LANE_COUNT / 2;
+        private const int LANE_COUNT = PlayerCar.LANE_COUNT;
+        private const int CENTER_LANE_INDEX = PlayerCar.CENTER_LANE_INDEX;
         private const int ALL_LANES = (1 << LANE_COUNT) - 1;
         private const int MAX_BEATS = 2;
         private const int MAX_SHIFTS = 3;
         private const float SHIFT_SECONDS = 0.25f;
-        // The route check looks at time in steps of this length.
-        private const float STEP_SECONDS = 0.02f;
-        // In steps. Keeps a time that falls on a step from being rounded to the next one by float error.
-        private const float STEP_TOLERANCE = 0.01f;
         // Warning given on top of what a move needs, so one at the limit still works when each step is rounded against it.
-        private const float SPARE_WARNING_SECONDS = 2f * STEP_SECONDS;
+        private const float SPARE_WARNING_SECONDS = 2f * RouteCheck.STEP_SECONDS;
         // Least room between two vehicles in one lane.
         private const float HEADWAY = 3f;
         // Halvings in the search for a traffic speed the car gains on from the spawn. The result is at most 1/1024 of the
@@ -162,16 +154,7 @@ namespace CarHustle.Gameplay
         private int _startLanes = 1 << CENTER_LANE_INDEX;
         private int _clearLanes = 1 << CENTER_LANE_INDEX;
 
-        // Route check buffers, indexed by [lane, step - _originStep].
-        private readonly int _reactionSteps;
-        private readonly int _changeSteps;
-        private int _originStep;
-        // How many steps before this one have the lane blocked.
-        private readonly int[,] _blockedBefore;
-        // The car can be settled in the lane at this step.
-        private readonly bool[,] _reach;
-        // From the lane at this step there is still a way to the end.
-        private readonly bool[,] _alive;
+        private readonly RouteCheck _routeCheck;
 
         // vehicleLengths has one entry per traffic model. The two distances are from the car's front: how far ahead a
         // vehicle's rear can first appear, and how far behind it a vehicle's front is removed. A seed of 0 is random.
@@ -184,25 +167,21 @@ namespace CarHustle.Gameplay
             _spawnDistance = spawnDistance;
             _recycleDistance = recycleDistance;
             _random = seed == 0 ? new System.Random() : new System.Random(seed);
-            _reactionSteps = CeilStep(settings.ReactionTime);
-            _changeSteps = CeilStep(runner.LaneChangeDuration);
             // The two extra steps cover the route check rounding both rows toward each other.
             _leastCrossingGap = 2f * settings.TimingMargin + settings.ReactionTime
-                + (LANE_COUNT - 1) * runner.LaneChangeDuration + 2f * STEP_SECONDS;
+                + (LANE_COUNT - 1) * runner.LaneChangeDuration + 2f * RouteCheck.STEP_SECONDS;
 
             // The longest route check spans two encounters of two beats each, with the slowest possible passes. A vehicle
             // is never slower than the car minus the picked closing speed, or parked, so this is the slowest closing.
             float slowestClosingSpeed = Mathf.Min(Mathf.Min(settings.ClosingSpeed.x, settings.FinalClosingSpeed.x),
-                Mathf.Min(runner.StartSpeed, runner.MaxSpeed));
+                Mathf.Min(runner.SpeedRamp.StartSpeed, runner.SpeedRamp.MaxSpeed));
             float longestAlongside = (runner.Length + Mathf.Max(vehicleLengths)) / slowestClosingSpeed;
             float longestGap = Mathf.Max(settings.EncounterGap.y, settings.FinalEncounterGap.y, _leastCrossingGap);
             float longestEncounter = 2f * longestAlongside + longestGap;
             float longestWindow = settings.ReactionTime + settings.TimingMargin + settings.ClearStart
                 + 2f * longestEncounter + longestGap + MAX_SHIFTS * SHIFT_SECONDS;
-            int capacity = CeilStep(longestWindow) + 4;
-            _blockedBefore = new int[LANE_COUNT, capacity + 1];
-            _reach = new bool[LANE_COUNT, capacity];
-            _alive = new bool[LANE_COUNT, capacity];
+            int capacity = RouteCheck.CeilStep(longestWindow) + 4;
+            _routeCheck = new RouteCheck(settings.ReactionTime, runner.LaneChangeDuration, capacity);
         }
 
         // The time at which everything planned so far is behind the car.
@@ -239,34 +218,15 @@ namespace CarHustle.Gameplay
             }
 
             // A gap has no vehicles, so it cannot take a route away and needs no check.
-            FindReach(_vehicles, _startLanes, _startTime, meetTime);
+            _routeCheck.FindReach(_vehicles, _startLanes, _startTime, meetTime);
             Commit(meetTime, meetTime);
             return ManeuverKind.Gap;
         }
 
-        // True when, from every lane the car can be in at boundaryTime, there is still a way past the vehicles until
-        // endTime. startLanes are the lanes it can be in at startTime.
+        // True when the car can get past the vehicles. See RouteCheck.HasRoute.
         public bool HasRoute(List<Vehicle> vehicles, int startLanes, float startTime, float boundaryTime, float endTime)
         {
-            FindReach(vehicles, startLanes, startTime, endTime);
-            int boundary = CeilStep(boundaryTime) - _originStep;
-            SpreadAlive(boundary, CeilStep(endTime) - _originStep);
-
-            bool anyLane = false;
-            for (int lane = 0; lane < LANE_COUNT; lane++)
-            {
-                if (_reach[lane, boundary])
-                {
-                    if (!_alive[lane, boundary])
-                    {
-                        return false;
-                    }
-
-                    anyLane = true;
-                }
-            }
-
-            return anyLane;
+            return _routeCheck.HasRoute(vehicles, startLanes, startTime, boundaryTime, endTime);
         }
 
         // Above this closing speed a move across two lanes can't be seen in time, so a crossing is never placed.
@@ -363,12 +323,12 @@ namespace CarHustle.Gameplay
                 _closingSpeeds[beat] = PickInRange(GetRamped(_settings.ClosingSpeed, _settings.FinalClosingSpeed, distance));
                 for (int lane = 0; lane < LANE_COUNT; lane++)
                 {
-                    if (!HasLane(_blockedLanes[beat], lane))
+                    if (!RouteCheck.HasLane(_blockedLanes[beat], lane))
                     {
                         continue;
                     }
 
-                    bool followsFirstBeat = beat > 0 && HasLane(_blockedLanes[0], lane);
+                    bool followsFirstBeat = beat > 0 && RouteCheck.HasLane(_blockedLanes[0], lane);
                     int previousModel = followsFirstBeat ? _models[0, lane] : _lastInLane[lane]?.ModelIndex ?? -1;
                     _models[beat, lane] = PickModel(previousModel);
                 }
@@ -413,7 +373,7 @@ namespace CarHustle.Gameplay
                 float speed = GetTrafficSpeed(_closingSpeeds[beat], beatTime);
                 for (int lane = 0; lane < LANE_COUNT; lane++)
                 {
-                    if (!HasLane(_blockedLanes[beat], lane))
+                    if (!RouteCheck.HasLane(_blockedLanes[beat], lane))
                     {
                         continue;
                     }
@@ -503,16 +463,15 @@ namespace CarHustle.Gameplay
                 return true;
             }
 
-            if (neededSpeed > _runner.MaxSpeed)
+            SpeedRamp ramp = _runner.SpeedRamp;
+            if (neededSpeed > ramp.MaxSpeed)
             {
                 return false;
             }
 
-            // PlayerCar.GetForwardSpeed solved for distance.
-            float neededDistance = (neededSpeed - _runner.StartSpeed) / (_runner.MaxSpeed - _runner.StartSpeed)
-                * _runner.SpeedRampDistance;
-            float neededTime = PlayerCar.GetTravelTime(neededDistance, _runner.StartSpeed, _runner.MaxSpeed,
-                _runner.SpeedRampDistance);
+            // SpeedRamp.GetSpeed solved for distance.
+            float neededDistance = (neededSpeed - ramp.StartSpeed) / (ramp.MaxSpeed - ramp.StartSpeed) * ramp.RampDistance;
+            float neededTime = ramp.GetTravelTime(neededDistance);
             if (neededTime >= meetTime)
             {
                 return false;
@@ -550,157 +509,34 @@ namespace CarHustle.Gameplay
             return vehicle.MeetTime + distance / (GetCarSpeed(vehicle.MeetTime) - vehicle.Speed);
         }
 
-        // Reads the reach, so FindReach must just have run up to clearTime.
+        // Reads the reach, so a route check must just have run up to clearTime.
         private void Commit(float startTime, float clearTime)
         {
-            _startLanes = GetReachedLanes(FloorStep(startTime));
-            _clearLanes = GetReachedLanes(CeilStep(clearTime));
+            _startLanes = _routeCheck.GetReachedLanes(RouteCheck.FloorStep(startTime));
+            _clearLanes = _routeCheck.GetReachedLanes(RouteCheck.CeilStep(clearTime));
             _startTime = startTime;
             PlannedUntil = clearTime;
             _hasPlanned = true;
 
             // The next route check opens a reaction time before startTime, so older vehicles can't matter again.
-            int firstStep = FloorStep(startTime) - _reactionSteps;
+            int firstStep = _routeCheck.GetFirstStep(startTime);
             for (int i = _vehicles.Count - 1; i >= 0; i--)
             {
-                if (CeilStep(_vehicles[i].BlockEnd) <= firstStep)
+                if (RouteCheck.CeilStep(_vehicles[i].BlockEnd) <= firstStep)
                 {
                     _vehicles.RemoveAt(i);
                 }
             }
         }
 
-        // Fills _reach with every lane the car can get to from startTime to endTime.
-        private void FindReach(List<Vehicle> vehicles, int startLanes, float startTime, float endTime)
-        {
-            // The window opens a reaction time early, because a lane change depends on how long its lane has been free.
-            _originStep = FloorStep(startTime) - _reactionSteps;
-            int end = CeilStep(endTime) - _originStep;
-
-            // The end step itself is read too.
-            MarkBlockedSteps(vehicles, end + 1);
-            SpreadReach(startLanes, _reactionSteps, end);
-        }
-
-        private int GetReachedLanes(int step)
-        {
-            int lanes = 0;
-            for (int lane = 0; lane < LANE_COUNT; lane++)
-            {
-                if (_reach[lane, step - _originStep])
-                {
-                    lanes |= 1 << lane;
-                }
-            }
-
-            return lanes;
-        }
-
-        private void MarkBlockedSteps(List<Vehicle> vehicles, int stepCount)
-        {
-            System.Array.Clear(_blockedBefore, 0, _blockedBefore.Length);
-            for (int i = 0; i < vehicles.Count; i++)
-            {
-                Vehicle vehicle = vehicles[i];
-                // A step that is blocked for any part of its length counts as blocked.
-                int first = Mathf.Max(FloorStep(vehicle.BlockStart) - _originStep, 0);
-                int afterLast = Mathf.Min(CeilStep(vehicle.BlockEnd) - _originStep, stepCount);
-                for (int step = first; step < afterLast; step++)
-                {
-                    _blockedBefore[vehicle.Lane, step + 1] = 1;
-                }
-            }
-
-            // Running totals, so IsFree can test any stretch of steps at once.
-            for (int lane = 0; lane < LANE_COUNT; lane++)
-            {
-                for (int step = 0; step < stepCount; step++)
-                {
-                    _blockedBefore[lane, step + 1] += _blockedBefore[lane, step];
-                }
-            }
-        }
-
-        // Forward in time: every lane the car can get to, step by step.
-        private void SpreadReach(int startLanes, int start, int end)
-        {
-            System.Array.Clear(_reach, 0, _reach.Length);
-            for (int lane = 0; lane < LANE_COUNT; lane++)
-            {
-                _reach[lane, start] = HasLane(startLanes, lane);
-            }
-
-            for (int step = start; step < end; step++)
-            {
-                for (int lane = 0; lane < LANE_COUNT; lane++)
-                {
-                    if (!_reach[lane, step])
-                    {
-                        continue;
-                    }
-
-                    if (IsFree(lane, step, step + 1))
-                    {
-                        _reach[lane, step + 1] = true;
-                    }
-
-                    for (int target = lane - 1; target <= lane + 1; target += 2)
-                    {
-                        if (CanChangeLane(lane, target, step, end))
-                        {
-                            _reach[target, step + _changeSteps] = true;
-                        }
-                    }
-                }
-            }
-        }
-
-        // Backward in time: every lane and step from which the car can still get to the end.
-        private void SpreadAlive(int boundary, int end)
-        {
-            for (int lane = 0; lane < LANE_COUNT; lane++)
-            {
-                _alive[lane, end] = IsFree(lane, end, end + 1);
-            }
-
-            for (int step = end - 1; step >= boundary; step--)
-            {
-                for (int lane = 0; lane < LANE_COUNT; lane++)
-                {
-                    bool alive = IsFree(lane, step, step + 1) && _alive[lane, step + 1];
-                    for (int target = lane - 1; target <= lane + 1; target += 2)
-                    {
-                        alive |= CanChangeLane(lane, target, step, end) && _alive[target, step + _changeSteps];
-                    }
-
-                    _alive[lane, step] = alive;
-                }
-            }
-        }
-
-        // Both lanes stay free for the whole change, and the target has already been free for the reaction time.
-        private bool CanChangeLane(int lane, int target, int step, int end)
-        {
-            return target >= 0 && target < LANE_COUNT
-                && step + _changeSteps <= end
-                && IsFree(lane, step, step + _changeSteps)
-                && IsFree(target, step - _reactionSteps, step + _changeSteps);
-        }
-
-        private bool IsFree(int lane, int fromStep, int toStep)
-        {
-            return _blockedBefore[lane, toStep] == _blockedBefore[lane, fromStep];
-        }
-
         private float GetCarDistance(float time)
         {
-            return PlayerCar.GetDistanceAfterTime(time, _runner.StartSpeed, _runner.MaxSpeed, _runner.SpeedRampDistance);
+            return _runner.SpeedRamp.GetDistanceAfterTime(time);
         }
 
         private float GetCarSpeed(float time)
         {
-            return PlayerCar.GetForwardSpeed(GetCarDistance(time), _runner.StartSpeed, _runner.MaxSpeed,
-                _runner.SpeedRampDistance);
+            return _runner.SpeedRamp.GetSpeed(GetCarDistance(time));
         }
 
         private float PickInRange(Vector2 range)
@@ -713,7 +549,7 @@ namespace CarHustle.Gameplay
             int skip = _random.Next(CountLanes(lanes));
             for (int lane = 0; lane < LANE_COUNT; lane++)
             {
-                if (HasLane(lanes, lane) && skip-- == 0)
+                if (RouteCheck.HasLane(lanes, lane) && skip-- == 0)
                 {
                     return lane;
                 }
@@ -736,17 +572,12 @@ namespace CarHustle.Gameplay
             return index >= previous ? index + 1 : index;
         }
 
-        private static bool HasLane(int lanes, int lane)
-        {
-            return (lanes & (1 << lane)) != 0;
-        }
-
         private static int CountLanes(int lanes)
         {
             int count = 0;
             for (int lane = 0; lane < LANE_COUNT; lane++)
             {
-                if (HasLane(lanes, lane))
+                if (RouteCheck.HasLane(lanes, lane))
                 {
                     count++;
                 }
@@ -761,7 +592,7 @@ namespace CarHustle.Gameplay
             int most = 0;
             for (int from = 0; from < LANE_COUNT; from++)
             {
-                if (!HasLane(fromLanes, from))
+                if (!RouteCheck.HasLane(fromLanes, from))
                 {
                     continue;
                 }
@@ -769,7 +600,7 @@ namespace CarHustle.Gameplay
                 int nearest = LANE_COUNT;
                 for (int to = 0; to < LANE_COUNT; to++)
                 {
-                    if (HasLane(openLanes, to))
+                    if (RouteCheck.HasLane(openLanes, to))
                     {
                         nearest = Mathf.Min(nearest, Mathf.Abs(from - to));
                     }
@@ -779,16 +610,6 @@ namespace CarHustle.Gameplay
             }
 
             return most;
-        }
-
-        private static int FloorStep(float time)
-        {
-            return Mathf.FloorToInt(time / STEP_SECONDS + STEP_TOLERANCE);
-        }
-
-        private static int CeilStep(float time)
-        {
-            return Mathf.CeilToInt(time / STEP_SECONDS - STEP_TOLERANCE);
         }
     }
 }

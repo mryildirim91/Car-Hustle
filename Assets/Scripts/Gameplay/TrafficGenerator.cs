@@ -20,10 +20,7 @@ namespace CarHustle.Gameplay
             public TrafficPlanner.Vehicle Plan { get; }
         }
 
-        private const int CENTER_LANE_INDEX = 1;
         private const int PREWARM_PER_VEHICLE = 4;
-        // Long enough that only one vehicle at a time asks for a decision.
-        private const float CALIBRATION_GAP_SECONDS = 4f;
 
         [SerializeField] private PlayerCar _runner;
         [SerializeField] private ChaseCamera _camera;
@@ -44,17 +41,14 @@ namespace CarHustle.Gameplay
         [Tooltip("Read when Play starts.")]
         [SerializeField] private TrafficPlanner.Settings _planning = new TrafficPlanner.Settings();
 
-        [Header("Calibration")]
-        [Tooltip("For measuring on the phone: single parked vehicles, 4 s apart. Development builds log how far ahead the next one was when the car left its lane. Read when Play starts. Leave off otherwise.")]
-        [SerializeField] private bool _calibration;
-
         private TrafficPlanner _planner;
-        // The car's values as the planner got them. The clock must keep using the same ones.
-        private TrafficPlanner.Runner _plannerRunner;
-        // Per prefab: where the pivot is from the rear of its box, and how long the box is.
+        // Per prefab: where the pivot is from the rear of its box, how long the box is, and the height and rotation the
+        // prefab was saved with.
         private float[] _rearToPivot;
         private float[] _vehicleLengths;
-        private List<GameObject>[] _pools;
+        private float[] _pivotHeights;
+        private Quaternion[] _rotations;
+        private PrefabPool _pool;
         // Planned vehicles that are not on the road yet.
         private readonly List<TrafficPlanner.Vehicle> _pending = new List<TrafficPlanner.Vehicle>(64);
         private readonly List<ActiveVehicle> _active = new List<ActiveVehicle>(32);
@@ -62,22 +56,11 @@ namespace CarHustle.Gameplay
         private float _startZ;
         private float _startFrontZ;
         private float _plannedSecondsAhead;
-        private bool _logsSwipes;
-        // The car's lane on the last frame, to notice when it changes.
-        private int _previousCarLane;
 
         private void Awake()
         {
-            if (_runner == null)
+            if (IsMissing(_runner, nameof(_runner)) || IsMissing(_camera, nameof(_camera)))
             {
-                Debug.LogError($"{nameof(_runner)} is not assigned on {gameObject.name}", this);
-                enabled = false;
-                return;
-            }
-
-            if (_camera == null)
-            {
-                Debug.LogError($"{nameof(_camera)} is not assigned on {gameObject.name}", this);
                 enabled = false;
                 return;
             }
@@ -92,29 +75,14 @@ namespace CarHustle.Gameplay
                 return;
             }
 
-            _plannerRunner = new TrafficPlanner.Runner(_runner.StartForwardSpeed, _runner.MaxForwardSpeed,
-                _runner.SpeedRampDistance, _runner.CarLength, _runner.LaneChangeDuration);
+            // The ramp is built in the car's Awake, which the execution order above puts before this one.
+            var plannerRunner = new TrafficPlanner.Runner(_runner.SpeedRamp, _runner.CarLength, _runner.LaneChangeDuration);
             // A copy, because the planner sizes its buffers from these once: edits made during Play must not reach it.
             TrafficPlanner.Settings planning = JsonUtility.FromJson<TrafficPlanner.Settings>(JsonUtility.ToJson(_planning));
-            if (_calibration)
-            {
-                UseCalibrationTraffic(planning, _runner.MaxForwardSpeed);
-            }
-
-            _logsSwipes = _calibration && Debug.isDebugBuild;
-            _previousCarLane = _runner.LaneIndex;
-            _planner = new TrafficPlanner(planning, _plannerRunner, _vehicleLengths, _spawnDistance - cameraToFront,
+            _planner = new TrafficPlanner(planning, plannerRunner, _vehicleLengths, _spawnDistance - cameraToFront,
                 _recycleBehindDistance + cameraToFront, _seed);
 
-            _pools = new List<GameObject>[_vehiclePrefabs.Length];
-            for (int i = 0; i < _vehiclePrefabs.Length; i++)
-            {
-                _pools[i] = new List<GameObject>();
-                for (int copy = 0; copy < PREWARM_PER_VEHICLE; copy++)
-                {
-                    _pools[i].Add(CreateInactive(i));
-                }
-            }
+            _pool = new PrefabPool(_vehiclePrefabs, transform, PREWARM_PER_VEHICLE);
 
             // A vehicle must be planned before it comes within spawn range, or it appears in plain view.
             _plannedSecondsAhead = Mathf.Max(_planAhead, _spawnDistance / planning.MinClosingSpeed);
@@ -129,10 +97,9 @@ namespace CarHustle.Gameplay
         {
             // Read from where the car really is, so traffic can't drift from it and stops when it crashes.
             float distance = _runner.transform.position.z - _startZ;
-            float time = PlayerCar.GetTravelTime(distance, _plannerRunner.StartSpeed, _plannerRunner.MaxSpeed,
-                _plannerRunner.SpeedRampDistance);
-            float carSpeed = PlayerCar.GetForwardSpeed(distance, _plannerRunner.StartSpeed, _plannerRunner.MaxSpeed,
-                _plannerRunner.SpeedRampDistance);
+            // The car's own ramp, which is also the planner's, so the two clocks agree.
+            float time = _runner.SpeedRamp.GetTravelTime(distance);
+            float carSpeed = _runner.SpeedRamp.GetSpeed(distance);
 
             // One encounter a frame is far more than the car uses up.
             if (_planner.PlannedUntil - time < _plannedSecondsAhead)
@@ -143,37 +110,6 @@ namespace CarHustle.Gameplay
             float cameraZ = _camera.transform.position.z;
             SpawnPending(time, carSpeed, cameraZ + _spawnDistance);
             MoveActive(time, cameraZ - _recycleBehindDistance);
-
-            if (_logsSwipes && _runner.LaneIndex != _previousCarLane)
-            {
-                LogSwipe(time, carSpeed);
-                _previousCarLane = _runner.LaneIndex;
-            }
-        }
-
-        // A swipe is a measurement only when it leaves the lane of the next vehicle ahead.
-        private void LogSwipe(float time, float carSpeed)
-        {
-            float carFrontZ = _runner.CarFrontZ;
-            float nearestDistance = float.MaxValue;
-            int nearestLane = -1;
-            for (int i = 0; i < _active.Count; i++)
-            {
-                TrafficPlanner.Vehicle plan = _active[i].Plan;
-                float distance = _startFrontZ + plan.GetRearZ(time) - carFrontZ;
-                if (distance > 0f && distance < nearestDistance)
-                {
-                    nearestDistance = distance;
-                    nearestLane = plan.Lane;
-                }
-            }
-
-            if (nearestLane != _previousCarLane)
-            {
-                return;
-            }
-
-            Debug.Log($"Calibration swipe: speed {carSpeed:F1} m/s, distance {nearestDistance:F1} m", this);
         }
 
         // All of them are checked every time, because a fast vehicle met later can be due before a slow one met earlier.
@@ -193,21 +129,10 @@ namespace CarHustle.Gameplay
 
                 _pending.RemoveAt(i);
 
-                List<GameObject> pool = _pools[plan.ModelIndex];
-                GameObject instance;
-                if (pool.Count > 0)
-                {
-                    instance = pool[pool.Count - 1];
-                    pool.RemoveAt(pool.Count - 1);
-                }
-                else
-                {
-                    instance = CreateInactive(plan.ModelIndex);
-                }
+                GameObject instance = _pool.Take(plan.ModelIndex);
 
                 // Moved while inactive so the vehicle never shows up at its old position for a frame.
-                instance.transform.SetPositionAndRotation(GetPivotPosition(plan, rearZ),
-                    _vehiclePrefabs[plan.ModelIndex].transform.rotation);
+                instance.transform.SetPositionAndRotation(GetPivotPosition(plan, rearZ), _rotations[plan.ModelIndex]);
                 instance.SetActive(true);
                 _active.Add(new ActiveVehicle(instance, plan));
             }
@@ -222,8 +147,7 @@ namespace CarHustle.Gameplay
                 float rearZ = _startFrontZ + vehicle.Plan.GetRearZ(time);
                 if (rearZ + _vehicleLengths[model] < recycleBelowZ)
                 {
-                    vehicle.Instance.SetActive(false);
-                    _pools[model].Add(vehicle.Instance);
+                    _pool.Return(model, vehicle.Instance);
                     _active.RemoveAt(i);
                     continue;
                 }
@@ -235,27 +159,8 @@ namespace CarHustle.Gameplay
 
         private Vector3 GetPivotPosition(TrafficPlanner.Vehicle plan, float rearZ)
         {
-            return new Vector3((plan.Lane - CENTER_LANE_INDEX) * _runner.LaneWidth,
-                _vehiclePrefabs[plan.ModelIndex].transform.position.y, rearZ + _rearToPivot[plan.ModelIndex]);
-        }
-
-        private static void UseCalibrationTraffic(TrafficPlanner.Settings planning, float carMaxSpeed)
-        {
-            planning.Maneuvers = new[] { new TrafficPlanner.Maneuver(TrafficPlanner.ManeuverKind.Block, 0f, 1f) };
-            // Closing at the car's top speed leaves every vehicle parked.
-            planning.ClosingSpeed = new Vector2(carMaxSpeed, carMaxSpeed);
-            planning.FinalClosingSpeed = planning.ClosingSpeed;
-            planning.EncounterGap = new Vector2(CALIBRATION_GAP_SECONDS, CALIBRATION_GAP_SECONDS);
-            planning.FinalEncounterGap = planning.EncounterGap;
-            // The first vehicle waits as long as the others, or the run would start with it already in view.
-            planning.ClearStart = CALIBRATION_GAP_SECONDS;
-        }
-
-        private GameObject CreateInactive(int model)
-        {
-            GameObject instance = Instantiate(_vehiclePrefabs[model], transform);
-            instance.SetActive(false);
-            return instance;
+            return new Vector3(_runner.GetLaneX(plan.Lane), _pivotHeights[plan.ModelIndex],
+                rearZ + _rearToPivot[plan.ModelIndex]);
         }
 
         // Reads each prefab's box, and checks that a vehicle in the middle of a lane blocks only that lane.
@@ -270,6 +175,8 @@ namespace CarHustle.Gameplay
 
             _rearToPivot = new float[_vehiclePrefabs.Length];
             _vehicleLengths = new float[_vehiclePrefabs.Length];
+            _pivotHeights = new float[_vehiclePrefabs.Length];
+            _rotations = new Quaternion[_vehiclePrefabs.Length];
             for (int i = 0; i < _vehiclePrefabs.Length; i++)
             {
                 GameObject prefab = _vehiclePrefabs[i];
@@ -284,6 +191,8 @@ namespace CarHustle.Gameplay
                 Vector3 scale = box.transform.lossyScale;
                 _vehicleLengths[i] = box.size.z * scale.z;
                 _rearToPivot[i] = _vehicleLengths[i] * 0.5f - center.z;
+                _pivotHeights[i] = prefab.transform.position.y;
+                _rotations[i] = prefab.transform.rotation;
 
                 float reach = Mathf.Abs(center.x) + box.size.x * 0.5f * scale.x;
                 if (reach + _runner.CarHalfWidth > _runner.LaneWidth)
@@ -293,6 +202,17 @@ namespace CarHustle.Gameplay
                 }
             }
 
+            return true;
+        }
+
+        private bool IsMissing(Object reference, string fieldName)
+        {
+            if (reference != null)
+            {
+                return false;
+            }
+
+            Debug.LogError($"{fieldName} is not assigned on {gameObject.name}", this);
             return true;
         }
 
@@ -317,7 +237,7 @@ namespace CarHustle.Gameplay
             }
 
             // Parked traffic is gained on at the car's own speed, so the floor must not be above the car's lowest one.
-            float lowestCarSpeed = Mathf.Min(_runner.StartForwardSpeed, _runner.MaxForwardSpeed);
+            float lowestCarSpeed = Mathf.Min(_runner.SpeedRamp.StartSpeed, _runner.SpeedRamp.MaxSpeed);
             float minClosing = _planning.MinClosingSpeed;
             if (minClosing <= 0f || minClosing > lowestCarSpeed)
             {

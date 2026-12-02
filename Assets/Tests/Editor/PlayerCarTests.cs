@@ -1,6 +1,5 @@
 using NUnit.Framework;
 using CarHustle.Gameplay;
-using static CarHustle.Gameplay.PlayerCar;
 
 namespace CarHustle.Tests.Editor
 {
@@ -24,13 +23,13 @@ namespace CarHustle.Tests.Editor
         [TestCase(-20f, 10f)]
         public void GetForwardSpeed_RampsAndClamps(float distance, float expectedSpeed)
         {
-            Assert.AreEqual(expectedSpeed, GetForwardSpeed(distance, 10f, 16f, 1500f), 0.0001f);
+            Assert.AreEqual(expectedSpeed, new SpeedRamp(10f, 16f, 1500f).GetSpeed(distance), 0.0001f);
         }
 
         [Test]
         public void GetForwardSpeed_WithNoRamp_UsesMaxSpeed()
         {
-            Assert.AreEqual(16f, GetForwardSpeed(0f, 10f, 16f, 0f), 0.0001f);
+            Assert.AreEqual(16f, new SpeedRamp(10f, 16f, 0f).GetSpeed(0f), 0.0001f);
         }
 
         // Expected times: ln(speed there / 10) / 0.004 inside the ramp, then 16 m/s.
@@ -41,7 +40,7 @@ namespace CarHustle.Tests.Editor
         [TestCase(2000f, 148.7509f)]
         public void GetTravelTime_FollowsTheRamp(float distance, float expectedTime)
         {
-            Assert.AreEqual(expectedTime, GetTravelTime(distance, 10f, 16f, 1500f), 0.001f);
+            Assert.AreEqual(expectedTime, new SpeedRamp(10f, 16f, 1500f).GetTravelTime(distance), 0.001f);
         }
 
         // The traffic clock is read from distance, so it must agree with the speed the car actually drives at.
@@ -50,13 +49,14 @@ namespace CarHustle.Tests.Editor
         [TestCase(20f, 20.001f)]
         public void GetTravelTime_MatchesAddingUpForwardSpeed(float startSpeed, float maxSpeed)
         {
+            var ramp = new SpeedRamp(startSpeed, maxSpeed, 1500f);
             double time = 0.0;
             for (int metre = 0; metre < 2000; metre++)
             {
-                time += 1.0 / GetForwardSpeed(metre + 0.5f, startSpeed, maxSpeed, 1500f);
+                time += 1.0 / ramp.GetSpeed(metre + 0.5f);
             }
 
-            Assert.AreEqual((float)time, GetTravelTime(2000f, startSpeed, maxSpeed, 1500f), 0.001f);
+            Assert.AreEqual((float)time, ramp.GetTravelTime(2000f), 0.001f);
         }
 
         [TestCase(10f, 16f, 1500f)]
@@ -66,12 +66,13 @@ namespace CarHustle.Tests.Editor
         [TestCase(10f, 16f, 0f)]
         public void GetDistanceAfterTime_InvertsGetTravelTime(float startSpeed, float maxSpeed, float rampDistance)
         {
+            var ramp = new SpeedRamp(startSpeed, maxSpeed, rampDistance);
             float[] distances = { -20f, 0f, 1f, 750f, 1499f, 1500f, 1501f, 20000f };
             foreach (float distance in distances)
             {
-                float time = GetTravelTime(distance, startSpeed, maxSpeed, rampDistance);
+                float time = ramp.GetTravelTime(distance);
 
-                Assert.AreEqual(distance, GetDistanceAfterTime(time, startSpeed, maxSpeed, rampDistance), 0.01f);
+                Assert.AreEqual(distance, ramp.GetDistanceAfterTime(time), 0.01f);
             }
         }
 
@@ -79,7 +80,7 @@ namespace CarHustle.Tests.Editor
         [TestCase(10f, 20f, 0f)]
         public void GetTravelTime_AtOneSpeed_IsDistanceOverSpeed(float startSpeed, float maxSpeed, float rampDistance)
         {
-            Assert.AreEqual(150f, GetTravelTime(3000f, startSpeed, maxSpeed, rampDistance), 0.001f);
+            Assert.AreEqual(150f, new SpeedRamp(startSpeed, maxSpeed, rampDistance).GetTravelTime(3000f), 0.001f);
         }
     }
 }

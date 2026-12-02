@@ -137,7 +137,7 @@ namespace CarHustle.Tests.Editor
                 var onRoad = new List<TrafficPlanner.Vehicle>();
                 for (float time = 0f; time < planner.PlannedUntil; time += 0.1f)
                 {
-                    float carZ = PlayerCar.GetDistanceAfterTime(time, 20f, 35f, RAMP_DISTANCE);
+                    float carZ = new SpeedRamp(20f, 35f, RAMP_DISTANCE).GetDistanceAfterTime(time);
                     onRoad.Clear();
                     foreach (TrafficPlanner.Vehicle vehicle in vehicles)
                     {
@@ -185,7 +185,7 @@ namespace CarHustle.Tests.Editor
             Assert.IsNotEmpty(vehicles);
             foreach (TrafficPlanner.Vehicle vehicle in vehicles)
             {
-                float closingSpeed = PlayerCar.GetForwardSpeed(vehicle.MeetZ, 20f, 35f, RAMP_DISTANCE) - vehicle.Speed;
+                float closingSpeed = new SpeedRamp(20f, 35f, RAMP_DISTANCE).GetSpeed(vehicle.MeetZ) - vehicle.Speed;
                 float expected = (CAR_LENGTH + VEHICLE_LENGTHS[vehicle.ModelIndex]) / closingSpeed;
                 // The default 0.1 s margin sits on both sides of the time alongside.
                 Assert.AreEqual(expected, vehicle.BlockEnd - vehicle.BlockStart - 0.2f, 0.001f);
@@ -201,7 +201,8 @@ namespace CarHustle.Tests.Editor
                 FinalClosingSpeed = finalClosingSpeed,
                 MinClosingSpeed = 8f
             };
-            var runner = new TrafficPlanner.Runner(startSpeed, maxSpeed, RAMP_DISTANCE, CAR_LENGTH, LANE_CHANGE_DURATION);
+            var runner = new TrafficPlanner.Runner(new SpeedRamp(startSpeed, maxSpeed, RAMP_DISTANCE), CAR_LENGTH,
+                LANE_CHANGE_DURATION);
             return new TrafficPlanner(settings, runner, VEHICLE_LENGTHS, SPAWN_DISTANCE, RECYCLE_DISTANCE, seed);
         }
 
@@ -296,6 +297,7 @@ namespace CarHustle.Tests.Editor
             const int NOTICE_STEPS = 35;
 
             TrafficPlanner planner = CreatePlanner(startSpeed, maxSpeed, closingSpeed, finalClosingSpeed, seed);
+            var ramp = new SpeedRamp(startSpeed, maxSpeed, RAMP_DISTANCE);
             // Planned but not on the road yet. While the car speeds up, a vehicle's planned path can start behind it.
             var pending = new List<TrafficPlanner.Vehicle>();
             var onRoad = new List<TrafficPlanner.Vehicle>();
@@ -312,7 +314,7 @@ namespace CarHustle.Tests.Editor
             for (int step = 0; carZ < DISTANCE; step++)
             {
                 float time = step * STEP_SECONDS;
-                carZ = PlayerCar.GetDistanceAfterTime(time, startSpeed, maxSpeed, RAMP_DISTANCE);
+                carZ = ramp.GetDistanceAfterTime(time);
                 while (planner.PlannedUntil < time + 20f)
                 {
                     added.Clear();
@@ -325,7 +327,7 @@ namespace CarHustle.Tests.Editor
                 }
 
                 // Spawned as TrafficGenerator does: once within spawn range ahead, with the car faster than it.
-                float carSpeed = PlayerCar.GetForwardSpeed(carZ, startSpeed, maxSpeed, RAMP_DISTANCE);
+                float carSpeed = ramp.GetSpeed(carZ);
                 for (int i = pending.Count - 1; i >= 0; i--)
                 {
                     float ahead = pending[i].GetRearZ(time) - carZ;

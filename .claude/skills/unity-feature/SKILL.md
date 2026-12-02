@@ -30,6 +30,7 @@ description: Workflow for writing or changing game C# in Car Hustle — gameplay
      the field and `gameObject.name`, then `enabled = false; return;`.
    - Async: `UniTask` + `this.GetCancellationTokenOnDestroy()`, `...Async` suffix, `.Forget()` for fire-and-forget.
    - Tweens: PrimeTween. Input: Input System. Hot paths: no allocations, cached components, ZLinq or plain loops.
+   - Pooled spawning goes through `PrefabPool` (`Gameplay/PrefabPool.cs`); don't write another pool.
    - Comments say *why*, not *what*. No XML doc comments, no tests unless asked.
    - **Tuning values are inspector fields.** The GDD expects these to be tuned on a phone: lane change duration and swipe
      distance, forward speed and its ramp, obstacle spacing, police pursuit recovery distance, coin/gem value

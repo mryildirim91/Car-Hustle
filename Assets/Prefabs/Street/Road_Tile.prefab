@@ -56,6 +56,18 @@ PrefabInstance:
       propertyPath: m_CastShadows
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2300000, guid: 9445fcdddbf154a25a2205ff9d2969cf, type: 3}
+      propertyPath: m_MotionVectors
+      value: 2
+      objectReference: {fileID: 0}
+    - target: {fileID: 2300000, guid: 9445fcdddbf154a25a2205ff9d2969cf, type: 3}
+      propertyPath: m_LightProbeUsage
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 2300000, guid: 9445fcdddbf154a25a2205ff9d2969cf, type: 3}
+      propertyPath: m_ReflectionProbeUsage
+      value: 0
+      objectReference: {fileID: 0}
     - target: {fileID: 3300000, guid: 9445fcdddbf154a25a2205ff9d2969cf, type: 3}
       propertyPath: m_Mesh
       value: 
