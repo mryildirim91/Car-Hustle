@@ -389,15 +389,15 @@ MonoBehaviour:
   _seed: 0
   _planning:
     <ReactionTime>k__BackingField: 0.1
-    <RecognitionTime>k__BackingField: 0.2
+    <RecognitionTime>k__BackingField: 0.3
     <TimingMargin>k__BackingField: 0.1
     <EncounterGap>k__BackingField: {x: 0.05, y: 0.1}
     <FinalEncounterGap>k__BackingField: {x: 0.3, y: 0.5}
     <ClosingSpeed>k__BackingField: {x: 20, y: 30}
     <FinalClosingSpeed>k__BackingField: {x: 35, y: 45}
-    <MinClosingSpeed>k__BackingField: 8
-    <RampDistance>k__BackingField: 1500
-    <IdentificationDistance>k__BackingField: 75
+    <MinClosingSpeed>k__BackingField: 10
+    <RampDistance>k__BackingField: 2000
+    <IdentificationDistance>k__BackingField: 40
     <ClearStart>k__BackingField: 3
     <Maneuvers>k__BackingField:
     - <Kind>k__BackingField: 1
@@ -1176,12 +1176,12 @@ MonoBehaviour:
   _streetlightSpacing: 30
   _leftBlocks:
     <Size>k__BackingField: {x: 3, y: 6}
-    <Break>k__BackingField: {x: 0, y: 14}
-    <BuildingGap>k__BackingField: {x: 0, y: 1.5}
+    <Break>k__BackingField: {x: 0, y: 0}
+    <BuildingGap>k__BackingField: {x: 0, y: 0}
   _rightBlocks:
     <Size>k__BackingField: {x: 3, y: 6}
-    <Break>k__BackingField: {x: 0, y: 14}
-    <BuildingGap>k__BackingField: {x: 0, y: 1.5}
+    <Break>k__BackingField: {x: 0, y: 0}
+    <BuildingGap>k__BackingField: {x: 0, y: 0}
 --- !u!4 &1877828069
 Transform:
   m_ObjectHideFlags: 0
